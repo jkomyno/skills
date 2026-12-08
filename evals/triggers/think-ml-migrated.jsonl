@@ -51,3 +51,6 @@
 {"prompt":"set up a loop where an agent improves our extractor overnight against a holdout set","router":"ml","skill":"lfd-design"}
 {"prompt":"the overnight agent run gamed the eval by hardcoding answers, patch the setup","router":"ml","skill":"lfd-design"}
 {"prompt":"design a goal and scorer so an autonomous agent can clone this product without cheating","router":"ml","skill":"lfd-design"}
+{"prompt":"find a skill for writing changelogs before I write one myself","router":"skill-corpus","skill":"ingest-skill"}
+{"prompt":"is there already a skill out there for terraform reviews we could import?","router":"skill-corpus","skill":"ingest-skill"}
+{"prompt":"search skills.sh for a good react performance skill and vet it","router":"skill-corpus","skill":"ingest-skill"}

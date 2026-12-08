@@ -1,16 +1,27 @@
 ---
 name: ingest-skill
-description: "Bring a third-party skill into this repository with the add command: stage it, read the proposal, record what was adapted, decide whether to add or condense it, then accept or reject. Use for \"import this skill\", \"grab that skill from GitHub\", \"what is in staging\". Not for writing one from scratch (author-skill)."
+description: "Find a third-party skill for a job and bring it into this repository with the add command: search the ecosystem, vet the candidate, stage it, read the proposal, record what was adapted, decide whether to add or condense it, then accept or reject. Use for \"find a skill for X\", \"is there a skill that does X\", \"import this skill\", \"grab that skill from GitHub\", \"what is in staging\". Not for writing one from scratch (author-skill)."
 disable-model-invocation: true
 metadata:
-  origin: original
+  origin: adapted
   tags: skills, import, attribution, license
-  keywords: vendor, upstream, license, attribution, copy a skill
+  keywords: vendor, upstream, license, attribution, copy a skill, skills.sh, npx skills, search skills, discover
 ---
 
 # Ingest skill
 
 Nothing enters `skills/` until a person has read it. The tooling stages; you review and decide.
+
+## Finding a candidate
+
+When the user names a job rather than a source ("is there a skill for X"):
+
+1. Check this corpus first: `python3 scripts/skills_cli.py route "<the job>"`. If a skill here already ranks first, extend it instead of importing.
+2. Search the open ecosystem with `npx skills find <query>` (add `--owner <owner>` to scope it), and browse the leaderboard at https://skills.sh/, which ranks skills by installs.
+3. Vet before recommending: prefer 1K+ installs and be wary under 100, prefer known publishers, check the source repository's stars and activity, and read its license. Never recommend a skill from search results alone.
+4. Present each candidate with what it does, its installs and source, and its URL. Do not run `npx skills add`: it installs into the harness directly and skips review. Stage the chosen one with the steps below.
+
+If nothing fits, offer `author-skill`.
 
 ## Steps
 

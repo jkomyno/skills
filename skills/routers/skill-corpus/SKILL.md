@@ -1,6 +1,6 @@
 ---
 name: skill-corpus
-description: "Choose the skill for maintaining this skills repository itself: creating a new skill and picking its tier, importing a third-party one, accepting or rejecting it from staging, or cleanup of old skills. Use only inside a clone of it, for \"new skill here\", \"import this skill\", \"grab that skill\", \"overlapping skills\", \"the corpus is bloated\", \"apply a retune proposal\"."
+description: "Choose the skill for maintaining this skills repository itself: creating a new skill and picking its tier, finding or importing a third-party one, accepting or rejecting it from staging, or cleanup of old skills. Use only inside a clone of it, for \"new skill here\", \"find a skill for X\", \"import this skill\", \"grab that skill\", \"overlapping skills\", \"the corpus is bloated\", \"apply a retune proposal\"."
 metadata:
   origin: original
   tags: skills, corpus, maintenance
@@ -14,7 +14,7 @@ Relevant only inside a checkout of this skills repository. Everywhere else, igno
 | When | Load |
 | --- | --- |
 | A new skill has to be written from scratch, or an existing description or body edited | `author-skill` |
-| A skill written by someone else, at a URL or a path, should be brought in | `ingest-skill` |
+| A skill written by someone else should be found for a job, or brought in from a URL or a path | `ingest-skill` |
 | The corpus should get smaller or cleaner: stale, overlapping, or unused skills | `retune` |
 
 A route is loaded by reading `../<name>/SKILL.md` relative to this file, for example `../author-skill/SKILL.md`. Do not guess what a route says from its name.
