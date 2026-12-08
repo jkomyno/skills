@@ -5,6 +5,7 @@ disable-model-invocation: true
 metadata:
   origin: original
   tags: debugging, bug, error, stack-trace, crash
+  keywords: intermittent, hangs, regression, broken, wrong output, passes locally, root cause, troubleshoot, investigate, slow, fails sometimes
 ---
 
 # Debug loop

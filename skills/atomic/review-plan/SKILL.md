@@ -5,6 +5,7 @@ disable-model-invocation: true
 metadata:
   origin: original
   tags: review, plan, spec, risk
+  keywords: proposal, RFC, architecture, approach, roadmap, migration plan, feasibility, sanity check
 ---
 
 # Review plan

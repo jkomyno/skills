@@ -5,6 +5,7 @@ disable-model-invocation: true
 metadata:
   origin: original
   tags: skills, authoring, evals
+  keywords: SKILL.md, frontmatter, trigger, router, create a skill
 ---
 
 # Author skill

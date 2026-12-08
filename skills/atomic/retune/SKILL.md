@@ -5,6 +5,7 @@ disable-model-invocation: true
 metadata:
   origin: original
   tags: skills, maintenance, pruning
+  keywords: dedupe, stale, consolidate, housekeeping, overlap
 ---
 
 # Retune

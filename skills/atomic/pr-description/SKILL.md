@@ -5,6 +5,7 @@ disable-model-invocation: true
 metadata:
   origin: original
   tags: git, pull-request, docs
+  keywords: pull request summary, write-up, test plan, how I tested, open a PR, merge request
 ---
 
 # PR description

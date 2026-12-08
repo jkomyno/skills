@@ -5,6 +5,7 @@ disable-model-invocation: true
 metadata:
   origin: original
   tags: review, diff, pull-request, bugs
+  keywords: MR, LGTM, approve, sign off, feedback, patch, changeset, critique
 ---
 
 # Review diff

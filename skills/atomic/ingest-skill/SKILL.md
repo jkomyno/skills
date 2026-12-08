@@ -5,6 +5,7 @@ disable-model-invocation: true
 metadata:
   origin: original
   tags: skills, import, attribution, license
+  keywords: vendor, upstream, license, attribution, copy a skill
 ---
 
 # Ingest skill

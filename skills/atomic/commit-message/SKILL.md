@@ -5,6 +5,7 @@ disable-model-invocation: true
 metadata:
   origin: original
   tags: git, commit, conventional-commits
+  keywords: subject line, changelog, amend, reword, git log
 ---
 
 # Commit message

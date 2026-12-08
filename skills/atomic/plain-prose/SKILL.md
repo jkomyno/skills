@@ -5,6 +5,7 @@ disable-model-invocation: true
 metadata:
   origin: original
   tags: writing, editing, prose
+  keywords: concise, verbose, polish, proofread, copyedit, readability, wording, cut down
 ---
 
 # Plain prose

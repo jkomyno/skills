@@ -5,6 +5,7 @@ disable-model-invocation: true
 metadata:
   origin: original
   tags: refactor, cleanup, rename, tests
+  keywords: tidy, reorganise, simplify, dedupe, decompose, untangle, move code
 ---
 
 # Safe refactor
