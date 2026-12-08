@@ -1,0 +1,5 @@
+interface:
+  display_name: "LFD Design"
+  short_description: "Design a cheat-resistant optimization target"
+policy:
+  allow_implicit_invocation: false

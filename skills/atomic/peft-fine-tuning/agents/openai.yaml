@@ -1,0 +1,5 @@
+interface:
+  display_name: "PEFT Fine-Tuning"
+  short_description: "LoRA and QLoRA fine-tuning with PEFT"
+policy:
+  allow_implicit_invocation: false

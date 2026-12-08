@@ -32,3 +32,22 @@
 {"prompt":"I have a databases exam next week, drill me on transactions and isolation levels","router":"think","skill":"socratic-tutor"}
 {"prompt":"tutor me on Rust lifetimes until I actually get it","router":"think","skill":"socratic-tutor"}
 {"prompt":"help me master linear algebra for ML, start by testing what I already know","router":"think","skill":"socratic-tutor"}
+{"prompt":"review my pytorch training loop, I think validation is leaking gradients","router":"ml","skill":"pytorch-patterns"}
+{"prompt":"my torch run gives different results every time even with the same data","router":"ml","skill":"pytorch-patterns"}
+{"prompt":"the DataLoader is the bottleneck, GPU sits idle half the time","router":"ml","skill":"pytorch-patterns"}
+{"prompt":"write a clean nn.Module and training script for an image classifier with mixed precision and checkpoints","router":"ml","skill":"pytorch-patterns"}
+{"prompt":"fine-tune llama 8B on my support tickets with LoRA on a single 24GB card","router":"ml","skill":"peft-fine-tuning"}
+{"prompt":"what rank and target modules should I use for QLoRA on a 70B model","router":"ml","skill":"peft-fine-tuning"}
+{"prompt":"merge my trained adapter into the base model for deployment","router":"ml","skill":"peft-fine-tuning"}
+{"prompt":"set up SFT with TRL SFTTrainer and an adapter, not full fine-tuning","router":"ml","skill":"peft-fine-tuning"}
+{"prompt":"train the model with GRPO using unit tests as the reward","router":"ml","skill":"grpo-rlvr-training"}
+{"prompt":"my RL run reward-hacks: completions get longer and reward goes up but accuracy does not","router":"ml","skill":"grpo-rlvr-training"}
+{"prompt":"write reward functions for math answers that check format and correctness","router":"ml","skill":"grpo-rlvr-training"}
+{"prompt":"reinforcement learning with verifiable rewards on tool-call outputs, which variant for an MoE model","router":"ml","skill":"grpo-rlvr-training"}
+{"prompt":"squeeze more tok/s out of vLLM on my 4090 for qwen","router":"ml","skill":"inference-optimisation"}
+{"prompt":"what is the theoretical max decode speed for this model on my M3 Max","router":"ml","skill":"inference-optimisation"}
+{"prompt":"try speculative decoding with a draft model on llama.cpp and benchmark it properly","router":"ml","skill":"inference-optimisation"}
+{"prompt":"TTFT and startup are slow on our SGLang server, tune it","router":"ml","skill":"inference-optimisation"}
+{"prompt":"set up a loop where an agent improves our extractor overnight against a holdout set","router":"ml","skill":"lfd-design"}
+{"prompt":"the overnight agent run gamed the eval by hardcoding answers, patch the setup","router":"ml","skill":"lfd-design"}
+{"prompt":"design a goal and scorer so an autonomous agent can clone this product without cheating","router":"ml","skill":"lfd-design"}

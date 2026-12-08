@@ -1,0 +1,5 @@
+interface:
+  display_name: "Inference Optimisation"
+  short_description: "Hill-climb a local LLM server's speed"
+policy:
+  allow_implicit_invocation: false

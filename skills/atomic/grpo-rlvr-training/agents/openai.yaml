@@ -1,0 +1,5 @@
+interface:
+  display_name: "GRPO RLVR Training"
+  short_description: "GRPO with verifiable rewards via TRL"
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,5 @@
+interface:
+  display_name: "PyTorch Patterns"
+  short_description: "Idiomatic PyTorch training code"
+policy:
+  allow_implicit_invocation: false
