@@ -1,6 +1,6 @@
 ---
 name: commit-message
-description: "Write a Conventional Commits message for the staged change: imperative subject, a body that says why, one logical change per commit, files staged by name. Use for \"commit this\", \"commit msg\", \"split into commits\", \"squash these\", or naming a commit. Not for pull request text (pr-description)."
+description: "Write a Conventional Commits message for the staged change: imperative subject, a body that says why, one logical change per commit, files staged by name. Commit each green unit as you go during longer work. Use for \"commit this\", \"commit msg\", \"split into commits\", \"squash these\", \"commit often\", \"checkpoint\", or naming a commit. Not for pull request text (pr-description)."
 disable-model-invocation: true
 metadata:
   origin: original
@@ -22,6 +22,15 @@ One commit records one logical change, and its message tells a future reader why
 6. Put issue references in a footer: `Fixes #123`.
 7. Add no AI attribution. No `Co-authored-by` trailer naming an assistant, no "generated with" line.
 8. Commit only when the user asked for a commit. Otherwise hand over the message. After committing, run `git show --stat` and check the file list.
+
+## Commit as you go
+
+When the user asks you to commit often or checkpoint during longer work:
+
+- Commit each logical unit as soon as it is complete and the build is green: one behaviour added, one bug fixed, one rename done.
+- Commit before starting anything risky, such as a cross-cutting refactor, a dependency bump, or a migration, and before switching to another part of the task.
+- Never commit a red build to save progress. Finish the unit or stash it.
+- When several units have piled up uncommitted, split out the finished ones in dependency order, each leaving the build green. Do not flatten them into one commit.
 
 ## Example
 
