@@ -4,6 +4,28 @@ A small, opinionated corpus of agent skills, and the tooling that keeps it small
 
 Works with Claude Code, Codex, Pi, OpenCode, and Antigravity. The toolchain is Python standard library only.
 
+## Getting Started
+
+[Install mise](https://mise.jdx.dev/installing-mise.html), then clone the repo and install its tools.
+
+```bash
+git clone https://github.com/jkomyno/skills.git
+cd skills
+mise trust mise.toml
+mise install python uv
+mise run check
+```
+
+`mise run check` runs corpus lint, attribution checks, evals, tests, and Ruff. Run a single check with `mise run lint` or `mise run eval`.
+
+Try routing a prompt from the repository root.
+
+```bash
+mise exec -- python scripts/skills_cli.py route "look over my branch before I merge" -k 3
+```
+
+The results show prompt term coverage and the BM25 tiebreaker. To use the skills in your agent, follow [Install into a harness](#install-into-a-harness).
+
 ## The problem
 
 Skill collections rot in three ways.
@@ -42,68 +64,24 @@ harnesses.toml how each harness discovers and hides skills
 
 A skill is a directory with a `SKILL.md`, plus optional `references/`, `scripts/`, and `addenda/`. No build step is needed to use one: the hide flags for every harness that has one are already in the file.
 
-## Try it
-
-```console
-$ python3 scripts/skills_cli.py lint
-checked 15 skills (4 routers, 10 atomic, 1 niche), 0 errors, 0 warnings
-
-$ python3 scripts/skills_cli.py route "look over my branch before I merge" -k 3
- 1   4   5.55  atomic   review-diff     Review a diff, branch, recent commits, or pull request that exists: read every hunk,...  (via review)
-                        skills/atomic/review-diff/SKILL.md
- 2   3   4.68  routers  review          Choose the skill for judging work before it ships: a code diff, branch, recent commit...
-                        skills/routers/review/SKILL.md
- 3   3   3.33  atomic   pr-description  Write a pull request description: what changed, why, how it was verified with evidenc...  (via write)
-                        skills/atomic/pr-description/SKILL.md
-
-$ python3 scripts/skills_cli.py route "deploy my worker" --niche -k 1
- 1   2   0.00  niche    wrangler  Use the Cloudflare wrangler CLI for Workers without breaking anything: check the inst...
-                        skills/niche/wrangler/SKILL.md
-
-$ python3 scripts/skills_cli.py eval
-trigger evals: 223 cases
-router Hit@1   93.1%  n=58   bar 90%
-skill Hit@1    81.8%  n=214  bar 70%
-skill Hit@3    96.7%  n=214  bar 90%
-...
-```
-
-The two numbers before each tier are coverage (prompt terms the skill's name, description, tags, or keywords contain) and the BM25 score that breaks ties. Python 3.11 or newer is the only requirement. `make check` runs everything CI runs; the tests and ruff need [uv](https://docs.astral.sh/uv/).
-
 ## Install into a harness
 
 ```bash
-python3 scripts/skills_cli.py compose --harness claude-code --out ~/.claude/skills
-python3 scripts/skills_cli.py compose --harness codex --out ~/.agents/skills
+mise exec -- python scripts/skills_cli.py compose --harness claude-code --out ~/.claude/skills
+mise exec -- python scripts/skills_cli.py compose --harness codex --out ~/.agents/skills
 ```
 
 `compose` writes the corpus the way one harness loads it: addenda applied, hidden skills placed where that harness will not advertise them, niche skills included only when their CLI is on `PATH`. It replaces only directories it created on a previous run, and stops if anything else is in the way. Add `--dry-run` to see the plan first:
 
-```console
-$ python3 scripts/skills_cli.py compose --harness agy --out dist/agy --dry-run
-visible  build           build/  (router)
-visible  review          review/  (router)
-visible  skill-corpus    skill-corpus/  (router)
-visible  write           write/  (router)
-hidden   author-skill    _hidden/author-skill/  (atomic, hidden)
-hidden   commit-message  _hidden/commit-message/  (atomic, hidden)
-hidden   debug-loop      _hidden/debug-loop/  (atomic, hidden)
-hidden   ingest-skill    _hidden/ingest-skill/  (atomic, hidden)
-hidden   plain-prose     _hidden/plain-prose/  (atomic, hidden)
-hidden   pr-description  _hidden/pr-description/  (atomic, hidden)
-hidden   retune          _hidden/retune/  (atomic, hidden)
-hidden   review-diff     _hidden/review-diff/  (atomic, hidden)
-hidden   review-plan     _hidden/review-plan/  (atomic, hidden)
-hidden   safe-refactor   _hidden/safe-refactor/  (atomic, hidden)
-skipped  wrangler        (niche; its CLI is not on PATH; add --with-niche wrangler)
-would compose 14 skills for Antigravity CLI into dist/agy (4 visible to the model, 10 hidden)
+```bash
+mise exec -- python scripts/skills_cli.py compose --harness agy --out dist/agy --dry-run
 ```
 
 Copying skill directories by hand works too. You get the base skills without the harness addenda.
 
 ## Commands
 
-All through `python3 scripts/skills_cli.py <command>`.
+Run these with `mise exec -- python scripts/skills_cli.py <command>`.
 
 | Command | What it does |
 | --- | --- |
@@ -139,7 +117,7 @@ Use `eval --transcripts DIR` to grade observed skill loads, tool calls, and repl
 ## Adapting someone else's skill
 
 ```bash
-python3 scripts/skills_cli.py add https://github.com/owner/repo/tree/main/skills/some-skill
+mise exec -- python scripts/skills_cli.py add https://github.com/owner/repo/tree/main/skills/some-skill
 ```
 
 This clones at a pinned commit, normalises the frontmatter, detects the license, compares the skill against the corpus, and writes `staging/some-skill/` with the candidate, its `ATTRIBUTION.md`, and a `PROPOSAL.md` that recommends accepting, condensing, or rejecting. Nothing under `skills/` changes. `accept` refuses until the attribution says what was adapted and the license is known. The policy is in [ATTRIBUTION.md](ATTRIBUTION.md).

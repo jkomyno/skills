@@ -1,0 +1,44 @@
+[tools]
+python = "3.13"
+uv = "0.13.13"
+
+[env]
+UV_PYTHON = { value = "{{ tools.python.path }}", tools = true }
+
+[tasks.check]
+description = "Run corpus lint, attribution, evals, tests, and Ruff"
+run = [
+  { task = "lint" },
+  { task = "attribution" },
+  { task = "eval" },
+  { task = "test" },
+  { task = "ruff" },
+]
+
+[tasks.lint]
+description = "Validate the skills corpus"
+run = "python scripts/skills_cli.py lint"
+
+[tasks.attribution]
+description = "Check attribution and license notices"
+run = "python scripts/skills_cli.py attribution --check"
+
+[tasks.eval]
+description = "Run trigger and case evals"
+run = "python scripts/skills_cli.py eval"
+
+[tasks.audit]
+description = "Measure overlap and write the HTML report"
+run = "python scripts/skills_cli.py audit"
+
+[tasks.index]
+description = "Rebuild the skills index"
+run = "python scripts/skills_cli.py index"
+
+[tasks.test]
+description = "Run the Python tests"
+run = "uv run --locked --group dev pytest -q"
+
+[tasks.ruff]
+description = "Lint the Python code"
+run = "uv run --locked --group dev ruff check"

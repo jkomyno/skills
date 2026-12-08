@@ -5,11 +5,11 @@ This repository is a skills corpus plus the tooling that keeps it small. Read th
 ## Commands
 
 ```bash
-python3 scripts/skills_cli.py lint              # validate every skill; must pass before any commit
-python3 scripts/skills_cli.py eval              # trigger and case evals; must pass before any commit
-python3 scripts/skills_cli.py route "<prompt>"  # which skill would answer this prompt
-python3 scripts/skills_cli.py audit             # overlap report
-make check                                      # lint + evals + attribution + tests + ruff
+mise run lint                                      # validate every skill before any commit
+mise run eval                                      # run trigger and case evals before any commit
+mise exec -- python scripts/skills_cli.py route "<prompt>"
+mise run audit                                     # overlap report
+mise run check                                     # lint, attribution, evals, tests, Ruff
 ```
 
 The toolchain is Python 3.11+ standard library only. Do not add runtime dependencies.

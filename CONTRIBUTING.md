@@ -6,10 +6,10 @@ Read [AGENTS.md](AGENTS.md) first. It holds the layout, the frontmatter format, 
 
 ## Setup
 
-You need Python 3.11+ and [uv](https://docs.astral.sh/uv/). The scripts use only the standard library; `uv` installs pytest and ruff for the dev checks.
+Follow [Getting Started](README.md#getting-started) to install Python and uv through mise. Then run the same checks as CI.
 
 ```bash
-make check    # lint, attribution, evals, tests, ruff; stops at the first failure
+mise run check
 ```
 
 ## The bar for a new skill
@@ -31,7 +31,7 @@ Prefer deleting or merging to adding.
 5. Add the skill to a router's `metadata.routes` and name it in that router's body.
 6. Add `agents/openai.yaml` with `policy.allow_implicit_invocation: false`, and `disable-model-invocation: true` in the frontmatter.
 7. Add at least two trigger cases in `evals/triggers/` whose answer is the skill, and one that should go to its nearest neighbour.
-8. Run `make check`.
+8. Run `mise run check`.
 
 ## Adapting a third-party skill
 
@@ -65,7 +65,7 @@ Descriptions are what triggers a skill.
 
 ## What a pull request must contain
 
-- `make check` passes: lint, attribution, evals, tests, ruff. CI runs the same steps on Python 3.11 and 3.13.
+- `mise run check` passes. CI runs the same task on Python 3.11 and 3.13.
 - Trigger cases for every new skill, as described in [docs/evals.md](docs/evals.md).
 - One focused Conventional Commit per change, in imperative mood.
 - No generated files from `data/`, `staging/`, or `dist/`.

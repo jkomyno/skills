@@ -19,33 +19,24 @@ jobs:
       fail-fast: false
       matrix:
         python-version: ["3.11", "3.13"]
+    env:
+      MISE_PYTHON_VERSION: ${{ matrix.python-version }}
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up uv with Python ${{ matrix.python-version }}
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Set up mise and the project tools
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          python-version: ${{ matrix.python-version }}
+          version: "2026.11.8"
+          cache_key_prefix: mise-python-${{ matrix.python-version }}
 
-      - name: Lint the corpus
-        run: uv run --group dev python scripts/skills_cli.py lint
-
-      - name: Check attribution
-        run: uv run --group dev python scripts/skills_cli.py attribution --check
-
-      - name: Run evals
-        run: uv run --group dev python scripts/skills_cli.py eval
-
-      - name: Run tests
-        run: uv run --group dev pytest -q
-
-      - name: Run ruff
-        run: uv run --group dev ruff check
+      - name: Check the corpus and tooling
+        run: mise run check
 
       - name: Write the overlap report
         if: matrix.python-version == '3.13'
-        run: uv run --group dev python scripts/skills_cli.py audit --html overlap.html
+        run: mise run audit --html overlap.html
 
       - name: Upload the overlap report
         if: matrix.python-version == '3.13'
