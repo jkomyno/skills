@@ -1,11 +1,11 @@
 ---
 name: plain-prose
-description: "Edit prose to be direct: lead with the point, cut filler and hedging, prefer concrete words, keep every fact. Use for tighten, shorten, too wordy, bloated, rambling, \"make this clearer\", rewriting an email, or trimming a README intro or doc paragraph. Not for drafting a PR body from a diff (pr-description)."
+description: "Edit prose to be direct: lead with the point, cut filler, hedging, and formulaic AI phrasing, prefer concrete words, keep every fact. Use for tighten, shorten, too wordy, bloated, rambling, \"make this clearer\", \"sounds like AI\", rewriting an email, a note, or a status update, or trimming a README intro or doc paragraph. Not for drafting a PR body from a diff (pr-description)."
 disable-model-invocation: true
 metadata:
   origin: original
   tags: writing, editing, prose
-  keywords: concise, verbose, polish, proofread, copyedit, readability, wording, cut down
+  keywords: concise, verbose, polish, proofread, copyedit, readability, wording, cut down, slop, ChatGPT, robotic, delve
 ---
 
 # Plain prose
@@ -18,9 +18,10 @@ Edit so the reader gets the point in the first sentence and loses nothing.
 2. List the facts: names, numbers, dates, decisions, conditions. Every item on the list must survive the edit.
 3. Move the point to the top. Background and reasons come after it.
 4. Cut filler: openers ("I just wanted to reach out"), hedges ("somewhat", "it seems that", "might potentially"), and sentences that restate the previous one.
-5. Prefer the concrete. Replace "performance issues" with what happens and how often. Replace "soon" with a date or a condition.
-6. Use active voice and short sentences. Put the actor and the verb close together.
-7. Compare against the fact list. Restore anything lost.
+5. Cut the formulas that generated prose leans on. They are listed below.
+6. Prefer the concrete. Replace "performance issues" with what happens and how often. Replace "soon" with a date or a condition.
+7. Use active voice and short sentences. Put the actor and the verb close together.
+8. Compare against the fact list. Restore anything lost. Then read the result once more: it should still sound like its author, not like a template.
 
 ## Example
 
@@ -33,6 +34,19 @@ After:
 > The deploy pipeline is failing, so Thursday's release may slip.
 
 Facts kept: the pipeline, the failure, the release, Thursday, the risk of delay.
+
+## Formulaic patterns
+
+Each claims more than it says. Delete it or replace it with the fact behind it.
+
+- Throat-clearing: "Let's dive in", "It's worth noting", "delve".
+- Verdict fragments: "The result? Faster builds."
+- A closing summary: "In summary", "Hope this helps".
+- Unsupported praise: "robust", "seamless", "powerful".
+- Intensifiers without a number: "significantly", "very".
+- A list padded to three, or an invented contrast ("not X, but Y").
+
+Keep a phrase that carries meaning or the author's deliberate voice.
 
 ## Rules
 
