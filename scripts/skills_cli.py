@@ -26,6 +26,7 @@ MODULES = (
     "ingest",
     "attribution",
     "eval_triggers",
+    "retune",
 )
 
 
