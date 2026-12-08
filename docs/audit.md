@@ -7,7 +7,7 @@ python3 scripts/skills_cli.py audit --json             # machine-readable, nothi
 python3 scripts/skills_cli.py audit --fail-on-flagged  # exit 1 when any pair is flagged
 ```
 
-The audit compares every pair of skills, niche included, so a general skill that duplicates a niche one shows up. It uses TF-IDF and cosine similarity over the standard library: no embeddings, no network.
+The audit compares every pair of skills, niche included, so a general skill that duplicates a niche one shows up. By default it uses TF-IDF and cosine similarity over the standard library.
 
 ## The two scores
 
@@ -43,6 +43,24 @@ body_threshold = 0.60
 ```
 
 Edit `skills.toml`, or try values for one run with `--trigger-threshold` and `--body-threshold`. Lower values flag more pairs. Change a threshold in its own commit, with the reason in the message.
+
+## Optional embeddings
+
+`route --semantic` and `audit --semantic` can use an OpenAI-compatible embeddings endpoint. For a local Ollama server with the `embeddinggemma` model installed, run the following commands. [Ollama API compatibility](https://docs.ollama.com/api/openai-compatibility#v1embeddings)
+
+```bash
+export SKILLS_EMBEDDINGS_URL=http://127.0.0.1:11434/v1/embeddings
+export SKILLS_EMBEDDINGS_MODEL=embeddinggemma
+mise exec -- python scripts/skills_cli.py route --semantic "scrutinize edits"
+mise run audit --semantic
+```
+
+Set `SKILLS_EMBEDDINGS_API_KEY` through your credential manager if the provider requires bearer authentication. The endpoint accepts HTTPS URLs and loopback HTTP. An opted-in run can send the prompt and applicable skill content to that endpoint. Inputs are limited to 6,000 characters each. An unavailable endpoint or invalid response is reported as a command failure.
+
+- Routing calls the endpoint when there is no lexical hit or the best hit covers fewer than half of the prompt's distinct non-stopword terms. It checks candidates in the requested tier and harness view, and restricts the text to name and description under `--surface-only`. Hits above the cosine threshold rank first and include a separate `semantic_score`.
+- The audit checks eligible trigger and body overlap only for pairs left unflagged by the lexical audit. A router and one of its routes qualify only for body overlap. The report labels embedding scores and keeps the lexical scores beside them.
+
+Both commands accept `--semantic-min-score` to set the cosine threshold (default 0.80). Calibrate this with your selected model and prompts. Default commands and CI use lexical evidence without contacting an embedding endpoint.
 
 ## The audit only proposes
 

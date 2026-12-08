@@ -16,9 +16,10 @@ import itertools
 import json
 import math
 from collections import Counter
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
+import semantic
 import skilllib
 from terms import tokenize
 
@@ -35,6 +36,8 @@ class Pair:
     flagged: bool
     suggestion: str  # "merge" | "differentiate" | "none"
     reason: str  # one plain sentence a maintainer can act on
+    semantic_trigger: float | None = None
+    semantic_body: float | None = None
 
 
 # --------------------------------------------------------------------------
@@ -131,16 +134,63 @@ def _thresholds(config: skilllib.Config, trigger: float | None, body: float | No
             config.get("audit", "body_threshold") if body is None else body)
 
 
+def _rescore(
+    pairs: list[Pair],
+    by_name: dict[str, skilllib.Skill],
+    trigger_docs: dict[str, str],
+    body_docs: dict[str, str],
+    embed: semantic.Embed,
+    min_score: float,
+) -> list[Pair]:
+    weak = [pair for pair in pairs if not pair.flagged]
+    if not weak:
+        return pairs
+    # A router and its own route only qualify for semantic body overlap.
+    triggers = [p for p in weak if not _routes_to(by_name[p.a], by_name[p.b])]
+    bodies = [p for p in weak if body_docs[p.a].strip() and body_docs[p.b].strip()]
+    documents = {
+        (kind, name): source[name]
+        for kind, eligible, source in (("trigger", triggers, trigger_docs), ("body", bodies, body_docs))
+        for name in sorted({name for p in eligible for name in (p.a, p.b)})
+    }
+    if not documents:
+        return pairs
+    vectors = dict(zip(documents, embed(list(documents.values())), strict=True))
+
+    def similarity(pair: Pair, kind: str) -> float | None:
+        first, second = vectors.get((kind, pair.a)), vectors.get((kind, pair.b))
+        return semantic.cosine(first, second) if first and second else None
+
+    out = []
+    for pair in pairs:
+        if pair.flagged:
+            out.append(pair)
+            continue
+        a, b = by_name[pair.a], by_name[pair.b]
+        trigger = None if _routes_to(a, b) else similarity(pair, "trigger")
+        body = similarity(pair, "body")
+        flagged, suggestion, reason = _judge(a, b, trigger or 0.0, body or 0.0, min_score, min_score)
+        out.append(replace(pair, flagged=flagged, suggestion=suggestion,
+                           reason=f"Embedding evidence. {reason}" if reason else "",
+                           semantic_trigger=round(trigger, 4) if trigger is not None else None,
+                           semantic_body=round(body, 4) if body is not None else None))
+    return out
+
+
 def _score(
     skills: list[skilllib.Skill],
     config: skilllib.Config,
     trigger_threshold: float | None,
     body_threshold: float | None,
     anchor: str | None,
+    embed: semantic.Embed | None = None,
+    semantic_min_score: float = semantic.MIN_SCORE,
 ) -> list[Pair]:
     trigger_threshold, body_threshold = _thresholds(config, trigger_threshold, body_threshold)
-    trigger_vecs = tfidf_vectors({s.name: _trigger_text(s) for s in skills})
-    body_vecs = tfidf_vectors({s.name: s.body for s in skills})
+    trigger_docs = {s.name: _trigger_text(s) for s in skills}
+    body_docs = {s.name: s.body for s in skills}
+    trigger_vecs = tfidf_vectors(trigger_docs)
+    body_vecs = tfidf_vectors(body_docs)
     pairs: list[Pair] = []
     for x, y in itertools.combinations(sorted(skills, key=lambda s: s.name), 2):
         if anchor is not None and anchor not in (x.name, y.name):
@@ -150,7 +200,11 @@ def _score(
         flagged, suggestion, reason = _judge(x, y, trigger, body, trigger_threshold, body_threshold)
         pairs.append(Pair(x.name, y.name, trigger, body, _shared_terms(x.name, y.name, trigger_vecs, body_vecs),
                           flagged, suggestion, reason))
-    return sorted(pairs, key=lambda p: (-max(p.trigger, p.body), p.a, p.b))
+    if embed is not None:
+        pairs = _rescore(pairs, {s.name: s for s in skills}, trigger_docs, body_docs, embed, semantic_min_score)
+    return sorted(pairs, key=lambda p: (
+        -max(p.trigger, p.body, p.semantic_trigger or 0, p.semantic_body or 0), p.a, p.b,
+    ))
 
 
 def audit(
@@ -159,12 +213,16 @@ def audit(
     *,
     trigger_threshold: float | None = None,
     body_threshold: float | None = None,
+    embed: semantic.Embed | None = None,
+    semantic_min_score: float = semantic.MIN_SCORE,
 ) -> list[Pair]:
     """Return every unordered pair of skills, most similar first, flagged where they overlap.
 
-    Thresholds default to the [audit] section of skills.toml.
+    Lexical thresholds default to the [audit] section of skills.toml.
+    If provided, embed checks additional overlap for otherwise-unflagged pairs.
     """
-    return _score(list(skills), config, trigger_threshold, body_threshold, anchor=None)
+    return _score(skills, config, trigger_threshold, body_threshold, anchor=None,
+                  embed=embed, semantic_min_score=semantic_min_score)
 
 
 def compare(candidate: skilllib.Skill, skills: list[skilllib.Skill], config: skilllib.Config) -> list[Pair]:
@@ -207,9 +265,14 @@ details table{margin-top:.75rem;font-size:.9rem}
 """
 
 
-def _bar(kind: str, value: float) -> str:
+def _embedding_suffix(score: float | None) -> str:
+    return f" (embedding {score:.3f})" if score is not None else ""
+
+
+def _bar(kind: str, value: float, embedding: float | None) -> str:
     width = max(0.0, min(1.0, value)) * 100
-    return f'<span class="bar {kind}"><i style="width:{width:.1f}%"></i></span>{value:.3f}'
+    return (f'<span class="bar {kind}"><i style="width:{width:.1f}%"></i></span>'
+            f"{value:.3f}{_embedding_suffix(embedding)}")
 
 
 def _name_cell(name: str, by_name: dict[str, skilllib.Skill]) -> str:
@@ -230,7 +293,8 @@ def _flagged_rows(pairs: list[Pair], by_name: dict[str, skilllib.Skill]) -> str:
         terms = "".join(f"<code>{html.escape(t)}</code>" for t in p.shared_terms)
         rows.append(
             f"<tr><td>{_name_cell(p.a, by_name)}<br>{_name_cell(p.b, by_name)}</td>"
-            f'<td class="num">{_bar("trigger", p.trigger)}</td><td class="num">{_bar("body", p.body)}</td>'
+            f'<td class="num">{_bar("trigger", p.trigger, p.semantic_trigger)}</td>'
+            f'<td class="num">{_bar("body", p.body, p.semantic_body)}</td>'
             f"<td>{terms}</td>"
             f'<td><span class="tag {html.escape(p.suggestion)}">{html.escape(p.suggestion)}</span></td>'
             f"<td>{html.escape(p.reason)}</td></tr>\n"
@@ -242,7 +306,9 @@ def _flagged_rows(pairs: list[Pair], by_name: dict[str, skilllib.Skill]) -> str:
 
 def _all_rows(pairs: list[Pair]) -> str:
     return "\n".join(
-        f"<tr><td>{html.escape(p.a)} / {html.escape(p.b)}</td><td>{p.trigger:.3f}</td><td>{p.body:.3f}</td>"
+        f"<tr><td>{html.escape(p.a)} / {html.escape(p.b)}</td>"
+        f"<td>{p.trigger:.3f}{_embedding_suffix(p.semantic_trigger)}</td>"
+        f"<td>{p.body:.3f}{_embedding_suffix(p.semantic_body)}</td>"
         f'<td><span class="tag {html.escape(p.suggestion)}">{html.escape(p.suggestion)}</span></td></tr>'
         for p in pairs
     )
@@ -255,6 +321,7 @@ def render_html(
     *,
     trigger_threshold: float | None = None,
     body_threshold: float | None = None,
+    semantic_min_score: float | None = None,
 ) -> str:
     """Return the overlap report as one self-contained HTML document (inline CSS, no scripts).
 
@@ -270,6 +337,8 @@ def render_html(
         flagged_block = f"<table><thead><tr>{head}</tr></thead><tbody>\n{rows}\n</tbody></table>"
     else:
         flagged_block = "<p>No pairs are flagged. No two skills overlap above the thresholds.</p>"
+    embedding_note = (f'<p class="meta">Embedding cosine threshold {semantic_min_score:.2f} for pairs '
+                      'with weak lexical evidence.</p>' if semantic_min_score is not None else "")
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -284,6 +353,7 @@ def render_html(
 <p class="meta">{len(skills)} skills, {len(pairs)} pairs, {len(flagged)} flagged.</p>
 <p class="meta">Trigger threshold {trigger_threshold:.2f} (name, description, tags, keywords). \
 Body threshold {body_threshold:.2f} (SKILL.md body). The audit only proposes; nothing is merged automatically.</p>
+{embedding_note}
 <h2>Flagged pairs</h2>
 {flagged_block}
 <details>
@@ -307,7 +377,8 @@ Body threshold {body_threshold:.2f} (SKILL.md body). The audit only proposes; no
 def format_table(pairs: list[Pair]) -> str:
     """Return an aligned text table of pairs with scores, suggestion, and reason."""
     header = ("pair", "trigger", "body", "suggestion", "reason")
-    rows = [(f"{p.a} <> {p.b}", f"{p.trigger:.3f}", f"{p.body:.3f}", p.suggestion, p.reason) for p in pairs]
+    rows = [(f"{p.a} <> {p.b}", f"{p.trigger:.3f}{_embedding_suffix(p.semantic_trigger)}",
+             f"{p.body:.3f}{_embedding_suffix(p.semantic_body)}", p.suggestion, p.reason) for p in pairs]
     widths = [max(len(r[i]) for r in (header, *rows)) for i in range(4)]
     lines = [
         "  ".join([*(cell.ljust(widths[i]) for i, cell in enumerate(r[:4])), r[4]]).rstrip()
@@ -329,7 +400,11 @@ def run(args: argparse.Namespace) -> int:
     corpus = skilllib.load_corpus(args.root)
     config = corpus.config
     trigger_threshold, body_threshold = _thresholds(config, args.trigger_threshold, args.body_threshold)
-    pairs = audit(corpus.skills, config, trigger_threshold=trigger_threshold, body_threshold=body_threshold)
+    try:
+        pairs = audit(corpus.skills, config, trigger_threshold=trigger_threshold, body_threshold=body_threshold,
+                      embed=semantic.embed if args.semantic else None, semantic_min_score=args.semantic_min_score)
+    except semantic.EmbeddingsError as exc:
+        raise SystemExit(str(exc)) from None
     flagged = [p for p in pairs if p.flagged]
 
     report: Path | None = None
@@ -337,10 +412,13 @@ def run(args: argparse.Namespace) -> int:
         report = args.html or corpus.root / "data" / "overlap.html"
         report.parent.mkdir(parents=True, exist_ok=True)
         report.write_text(render_html(pairs, corpus.skills, config, trigger_threshold=trigger_threshold,
-                                      body_threshold=body_threshold), encoding="utf-8")
+                                      body_threshold=body_threshold,
+                                      semantic_min_score=args.semantic_min_score if args.semantic else None),
+                          encoding="utf-8")
 
     if args.json:
-        print(json.dumps([asdict(p) for p in pairs], indent=2))
+        print(json.dumps([{key: value for key, value in asdict(pair).items() if value is not None}
+                          for pair in pairs], indent=2))
     else:
         shown = pairs if args.all else flagged
         print(format_table(shown) if shown else "no overlapping pairs")
@@ -358,6 +436,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     parser.add_argument("--trigger-threshold", type=float, help="override [audit] trigger_threshold")
     parser.add_argument("--body-threshold", type=float, help="override [audit] body_threshold")
     parser.add_argument("--fail-on-flagged", action="store_true", help="exit 1 when any pair is flagged")
+    semantic.add_arguments(parser)
     parser.set_defaults(func=run)
 
 
