@@ -12,7 +12,7 @@ metadata:
 
 This skill answers how something on the web was built. Asked how the gradient on example.com was built, it finds the layers producing that gradient and explains what each one contributes.
 
-It explains rather than judges. There is no verdict, because how someone else built their interface is not a finding. Reviewing, critiquing, or redesigning an interface against a standard is `impeccable`. Name what you find in the vocabulary of its domain, such as type scale and measure for typography, or primitive and semantic tokens for palette.
+It explains rather than judges. There is no verdict, because how someone else built their interface is not a finding. Reviewing, critiquing, or redesigning an interface against a standard is out of scope. Name what you find in the vocabulary of its domain, such as type scale and measure for typography, or primitive and semantic tokens for palette.
 
 ## Scope to the question
 

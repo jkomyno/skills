@@ -1,10 +1,10 @@
 ---
 name: think
-description: "Pick the route for deciding what to implement and how, and for learning: deep or shallow module interfaces, testable boundaries, callers, domain terms with a glossary and ADRs, grilling a design, a CLI's subcommands, flags, exit codes, and JSON output, an agent harness with context and tools, research into how a library or service behaves from official docs, specs, and primary sources, a multi-session epic charted as decision tickets, frontend UI and UX design or critique of bland or generic screens, landing and marketing sites, dashboards, typography, colors, and motion, the tech stack, styling, CSS effect, or animation behind a website, from a URL or screenshot, or being taught, tutored, quizzed, or drilled to master a topic from what you already know. Use for \"grill me\", \"research this\", \"teach me\", \"quiz me\"."
+description: "Pick the route for deciding what to implement and how, and for learning: deep or shallow module interfaces, testable boundaries, callers, domain terms with a glossary and ADRs, grilling a design, a CLI's subcommands, flags, exit codes, and JSON output, an agent harness with context and tools, research into how a library or service behaves from official docs, specs, and primary sources, a multi-session epic charted as decision tickets, the tech stack, styling, CSS effect, or animation behind a website, from a URL or screenshot, or being taught, tutored, quizzed, or drilled to master a topic from what you already know. Use for \"grill me\", \"research this\", \"teach me\", \"quiz me\"."
 metadata:
   origin: original
-  tags: design, planning, research, ui, learning
-  routes: codebase-design, domain-modeling, create-cli, agent-harness, research, wayfinder, impeccable, explain-interface, socratic-tutor
+  tags: design, planning, research, learning
+  routes: codebase-design, domain-modeling, create-cli, agent-harness, research, wayfinder, explain-interface, socratic-tutor
 ---
 
 # Think
@@ -19,7 +19,6 @@ Decide what to build and how before writing it. Pick the one route that matches 
 | An AI agent's runtime: context assembly, tools, verification, correction, evals | `agent-harness` |
 | A fact the decision waits on, found in official docs, specs, or source code | `research` |
 | An effort too big for one session, charted as decision tickets on the tracker | `wayfinder` |
-| A frontend interface to design, redesign, critique, audit, or polish | `impeccable` |
 | How someone else's website, visual effect, or animation was built, from a URL or a screenshot | `explain-interface` |
 | The user asks to be taught, tutored, quizzed, or drilled on a topic | `socratic-tutor` |
 

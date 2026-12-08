@@ -19,11 +19,6 @@
 {"prompt":"plan this multi-month rewrite as a map of decisions on github issues","router":"think","skill":"wayfinder"}
 {"prompt":"pick up the next ticket on our wayfinder map","router":"think","skill":"wayfinder"}
 {"prompt":"this initiative has too many unknowns to plan in one go, break it into decision tickets we can work through over several sessions","router":"think","skill":"wayfinder"}
-{"prompt":"the landing page looks generic and bland, make it look good","router":"think","skill":"impeccable"}
-{"prompt":"critique the UX of this settings screen: hierarchy, spacing, typography","router":"think","skill":"impeccable"}
-{"prompt":"audit the dashboard for accessibility and responsive issues","router":"think","skill":"impeccable"}
-{"prompt":"the onboarding empty state is boring, add some personality and motion","router":"think","skill":"impeccable"}
-{"prompt":"pick nicer fonts and colors for my portfolio site","router":"think","skill":"impeccable"}
 {"prompt":"how did linear.app make that glowing gradient behind the hero? here is the url","router":"think","skill":"explain-interface"}
 {"prompt":"what stack and styling system is stripe.com built with","router":"think","skill":"explain-interface"}
 {"prompt":"here is a screenshot of a card with a frosted glass effect, how was this built","router":"think","skill":"explain-interface"}
@@ -48,9 +43,6 @@
 {"prompt":"what is the theoretical max decode speed for this model on my M3 Max","router":"ml","skill":"inference-optimisation"}
 {"prompt":"try speculative decoding with a draft model on llama.cpp and benchmark it properly","router":"ml","skill":"inference-optimisation"}
 {"prompt":"TTFT and startup are slow on our SGLang server, tune it","router":"ml","skill":"inference-optimisation"}
-{"prompt":"set up a loop where an agent improves our extractor overnight against a holdout set","router":"ml","skill":"lfd-design"}
-{"prompt":"the overnight agent run gamed the eval by hardcoding answers, patch the setup","router":"ml","skill":"lfd-design"}
-{"prompt":"design a goal and scorer so an autonomous agent can clone this product without cheating","router":"ml","skill":"lfd-design"}
 {"prompt":"find a skill for writing changelogs before I write one myself","router":"skill-corpus","skill":"ingest-skill"}
 {"prompt":"is there already a skill out there for terraform reviews we could import?","router":"skill-corpus","skill":"ingest-skill"}
 {"prompt":"search skills.sh for a good react performance skill and vet it","router":"skill-corpus","skill":"ingest-skill"}

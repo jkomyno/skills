@@ -1,15 +1,15 @@
 ---
 name: ml
-description: "Pick the route for ML: PyTorch and torch training, datasets, DataLoader, mixed precision, checkpoints, reproducibility, CUDA and GPU memory; LLM finetune or tune with LoRA, QLoRA, PEFT, and SFT adapters; GRPO, RLVR, reinforcement learning with verifiable rewards, and reward design for math or unit-test answers; LLM inference speed in tok/s for vLLM, SGLang, or llama.cpp, KV cache, and speculative decoding; and an overnight autonomous optimization goal, scorer, holdout eval, and defenses against cheating or reward hacking. Use for \"finetune\", \"training\", \"tok/s\", \"the eval got gamed\"."
+description: "Pick the route for ML: PyTorch and torch training, datasets, DataLoader, mixed precision, checkpoints, reproducibility, CUDA and GPU memory; LLM finetune or tune with LoRA, QLoRA, PEFT, and SFT adapters; GRPO, RLVR, reinforcement learning with verifiable rewards, and reward design for math or unit-test answers; LLM inference speed in tok/s for vLLM, SGLang, or llama.cpp, KV cache, and speculative decoding. Use for \"finetune\", \"training\", \"tok/s\", \"reward hacking\"."
 metadata:
   origin: original
   tags: ml, training, fine-tuning, inference, pytorch
-  routes: pytorch-patterns, peft-fine-tuning, grpo-rlvr-training, inference-optimisation, lfd-design
+  routes: pytorch-patterns, peft-fine-tuning, grpo-rlvr-training, inference-optimisation
 ---
 
 # ML
 
-Machine-learning work splits by what is being optimized: the model's weights, the serving speed, or an agent's target. Pick the route, load it, and follow it.
+Machine-learning work splits by what is being optimized: the model's weights or the serving speed. Pick the route, load it, and follow it.
 
 | When | Load |
 | --- | --- |
@@ -17,7 +17,6 @@ Machine-learning work splits by what is being optimized: the model's weights, th
 | Supervised fine-tuning of an LLM with adapters: LoRA, QLoRA, DoRA, adapter merging and serving | `peft-fine-tuning` |
 | Reinforcement learning where success is checkable: GRPO, RLVR, reward functions, reward hacking | `grpo-rlvr-training` |
 | Making a model server faster: decode or prefill tok/s, TTFT, KV cache, speculative decoding | `inference-optimisation` |
-| Setting up a long autonomous optimization loop, or patching one that cheated its metric | `lfd-design` |
 
 A route is loaded by reading `../<name>/SKILL.md` relative to this file, for example `../peft-fine-tuning/SKILL.md`. Do not guess what a route says from its name.
 

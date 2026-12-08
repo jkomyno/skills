@@ -9,8 +9,6 @@
 {"prompt":"why did our aws bill double this month, find the savings","skill":"aws-billing-and-cost-management","niche":true}
 {"prompt":"should I buy a savings plan or reserved instances for these ec2 boxes","skill":"aws-billing-and-cost-management","niche":true}
 {"prompt":"set up a budget alert and cost anomaly detection","skill":"aws-billing-and-cost-management","niche":true}
-{"prompt":"build an api with the AWS Blocks KVStore and AuthCognito building blocks","skill":"aws-blocks","niche":true}
-{"prompt":"project has an aws-blocks directory and imports @aws-blocks, how do I run it locally","skill":"aws-blocks","niche":true}
 {"prompt":"cdk deploy fails after I renamed a construct, how do I refactor without replacing the resource","skill":"aws-cdk","niche":true}
 {"prompt":"bootstrap my account for cdk and plan the stack layout in typescript","skill":"aws-cdk","niche":true}
 {"prompt":"cdk diff shows drift, help me import an existing bucket","skill":"aws-cdk","niche":true}
@@ -66,9 +64,6 @@
 {"prompt":"drizzle-kit generate produced a migration that drops my column","skill":"postgres-drizzle","niche":true}
 {"prompt":"add an index for this slow query, here is the explain analyze","skill":"postgres-drizzle","niche":true}
 {"prompt":"set up row level security with drizzle and a pg pool","skill":"postgres-drizzle","niche":true}
-{"prompt":"spin up a vm on exe.dev and ssh in","skill":"using-exe-dev","niche":true}
-{"prompt":"scp fails when I target exe.dev, what am I doing wrong","skill":"using-exe-dev","niche":true}
-{"prompt":"list my exe vms and delete the old one","skill":"using-exe-dev","niche":true}
 {"prompt":"ping my phone when this long build finishes with jk notify","skill":"jk-cli","niche":true}
 {"prompt":"pin all the github actions refs in this repo to shas with jk","skill":"jk-cli","niche":true}
 {"prompt":"search my idea corpus for durable workflows","skill":"jk-cli","niche":true}

@@ -146,17 +146,17 @@ Six routers are visible. Every other skill is hidden and loaded through one of t
 | `build` | `feature`, `debug-loop`, `safe-refactor`, `no-slop`, `unlazy`, `commit-message`, `ship-it` |
 | `review` | `review-diff`, `review-plan`, `codebase-audit`, `security-audit`, `traits-review` |
 | `write` | `pr-description`, `plain-prose`, `resume`, `comms`, `editorial`, `cfp`, `handoff` |
-| `think` | `codebase-design`, `domain-modeling`, `create-cli`, `agent-harness`, `research`, `wayfinder`, `impeccable`, `explain-interface`, `socratic-tutor` |
-| `ml` | `pytorch-patterns`, `peft-fine-tuning`, `grpo-rlvr-training`, `inference-optimisation`, `lfd-design` |
+| `think` | `codebase-design`, `domain-modeling`, `create-cli`, `agent-harness`, `research`, `wayfinder`, `explain-interface`, `socratic-tutor` |
+| `ml` | `pytorch-patterns`, `peft-fine-tuning`, `grpo-rlvr-training`, `inference-optimisation` |
 | `skill-corpus` | `author-skill`, `ingest-skill`, `retune` |
 
 Niche skills, each tied to one CLI:
 
 | CLI | Skills |
 | --- | --- |
-| `aws` | `amazon-bedrock`, `aws-*` (21 skills), `launch-with-aws`, `setting-up-cloudwatch-observability`, `signing-in-to-aws` |
+| `aws` | `amazon-bedrock`, `aws-*` (19 skills), `launch-with-aws`, `setting-up-cloudwatch-observability`, `signing-in-to-aws` |
 | `agent-browser`, `wrangler`, `markdownlint-cli2` | `agent-browser`, `wrangler`, `markdown-linter-fixer` |
-| `modal`, `drizzle-kit`, `ssh`, `jk` | `modal-serverless-gpu`, `postgres-drizzle`, `using-exe-dev`, `jk-cli` |
+| `modal`, `drizzle-kit`, `jk` | `modal-serverless-gpu`, `postgres-drizzle`, `jk-cli` |
 | `pstack-skill`, `lake` | `pstack`, `bro`, `potetomode`, `lean4`, `proof-skills` (explicit invocation only) |
 
 Most third-party material is condensed into the skills above rather than kept as separate copies. For example, `review-plan` carries a grill mode, `codebase-audit` merges two audit skills, and `ingest-skill` covers finding a skill before importing it. Sources and licenses are in [ATTRIBUTION.md](ATTRIBUTION.md).

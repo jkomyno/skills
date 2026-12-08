@@ -12,5 +12,5 @@
 
 - Copied from the dotfiles vendored snapshot of this skill, which predates the commit above.
 - Moved the four method files to references/.
-- Removed references to sibling skills this corpus does not ship (interface-review, better-interface, variant, better-colors, better-typography, better-layout); the rules they supplied are stated inline, and critique is routed to impeccable.
+- Removed references to sibling skills this corpus does not ship (interface-review, better-interface, variant, better-colors, better-typography, better-layout); the rules they supplied are stated inline, and critique is out of scope.
 - Replaced the slash-command example with plain wording and rewrote the description.
