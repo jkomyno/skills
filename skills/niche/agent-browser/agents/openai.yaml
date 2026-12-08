@@ -1,0 +1,5 @@
+interface:
+  display_name: "Agent Browser"
+  short_description: "Use the installed agent-browser CLI to test web flows, inspect accessibility..."
+policy:
+  allow_implicit_invocation: false

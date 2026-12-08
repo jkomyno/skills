@@ -3,7 +3,7 @@ name: author-skill
 description: "Write a new skill in this repository, or rework an existing one: check route and audit first, pick the tier, write the description, keep the body short, add evals. Use for \"add a skill\", \"new skill for X\", \"my skill never triggers\", \"fix this description\". Not for importing someone else's skill (ingest-skill)."
 disable-model-invocation: true
 metadata:
-  origin: original
+  origin: adapted
   tags: skills, authoring, evals
   keywords: SKILL.md, frontmatter, trigger, router, create a skill
 ---
@@ -23,6 +23,10 @@ Write a skill only if no existing one can be extended. AGENTS.md holds the forma
 7. Add evals. Write at least two trigger cases in `evals/triggers/` in the words of a real user, not the description's words. Add one case that belongs to the nearest neighbour. See docs/evals.md.
 8. Run `python3 scripts/skills_cli.py lint`, then `python3 scripts/skills_cli.py index`, then `python3 scripts/skills_cli.py eval`.
 9. If a neighbour's score dropped, fix the two descriptions. Do not lower the bar in skills.toml.
+
+## Measuring behavior changes
+
+Replay the same prompts and input files in fresh sessions with the same harness and model. Compare the draft with the current version of the skill, or run the baseline with the skill absent when it is new. Define the observable checks before running either version and keep the paired transcripts.
 
 ## Rules
 

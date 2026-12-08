@@ -155,7 +155,9 @@ Use `add --condense <url-or-path>` to extend an existing skill. The proposal com
 | `write` | `pr-description`, `plain-prose` |
 | `skill-corpus` | `author-skill`, `ingest-skill`, `retune` |
 
-Plus one niche skill, `wrangler`, as the worked example of an on-demand skill, and a Codex addendum on `commit-message` as the worked example of a harness overlay.
+The on-demand skills are `wrangler` and `agent-browser`. The `commit-message` skill includes a Codex addendum.
+
+The attribution index records two worked imports. `agent-browser` entered via `add --niche`. The paired baseline guidance in `author-skill` entered via `add --condense`. See [ATTRIBUTION.md](ATTRIBUTION.md).
 
 ## Not here yet
 

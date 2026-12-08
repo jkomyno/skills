@@ -16,3 +16,5 @@
 {"prompt":"explain how this skills repo is organised","router":"skill-corpus"}
 {"prompt":"I found a third-party SKILL.md on GitHub. Which parts are worth folding into our existing skill?","router":"skill-corpus","skill":"ingest-skill"}
 {"prompt":"the staged condensation has a draft and a license notice. how do I review and accept it?","router":"skill-corpus","skill":"ingest-skill"}
+{"prompt":"We changed our skill instructions. Help me compare what the old and new versions actually do on the same task.","router":"skill-corpus","skill":"author-skill"}
+{"prompt":"We're making our own skill in this repo. How should we set up a baseline run to check that it helps?","router":"skill-corpus","skill":"author-skill"}
