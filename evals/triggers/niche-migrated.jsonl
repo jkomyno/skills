@@ -1,0 +1,85 @@
+{"prompt":"my bedrock converse call keeps throwing ThrottlingException, how do I raise the quota","skill":"amazon-bedrock","niche":true}
+{"prompt":"set up a knowledge base with guardrails for our RAG chatbot","skill":"amazon-bedrock","niche":true}
+{"prompt":"port our bedrock agent to an agentcore harness","skill":"amazon-bedrock","niche":true}
+{"prompt":"fine-tune a llama model on sagemaker with DPO, which base model should I pick","skill":"aws-ai-ml","niche":true}
+{"prompt":"my sagemaker endpoint returns 5xx and latency spiked, check the container logs","skill":"aws-ai-ml","niche":true}
+{"prompt":"add a login page with cognito hosted ui and google sign-in","skill":"aws-auth","niche":true}
+{"prompt":"refresh token keeps failing and I get redirect_uri mismatch on the user pool app client","skill":"aws-auth","niche":true}
+{"prompt":"lock down our API gateway routes to signed-in users with a JWT authorizer","skill":"aws-auth","niche":true}
+{"prompt":"why did our aws bill double this month, find the savings","skill":"aws-billing-and-cost-management","niche":true}
+{"prompt":"should I buy a savings plan or reserved instances for these ec2 boxes","skill":"aws-billing-and-cost-management","niche":true}
+{"prompt":"set up a budget alert and cost anomaly detection","skill":"aws-billing-and-cost-management","niche":true}
+{"prompt":"build an api with the AWS Blocks KVStore and AuthCognito building blocks","skill":"aws-blocks","niche":true}
+{"prompt":"project has an aws-blocks directory and imports @aws-blocks, how do I run it locally","skill":"aws-blocks","niche":true}
+{"prompt":"cdk deploy fails after I renamed a construct, how do I refactor without replacing the resource","skill":"aws-cdk","niche":true}
+{"prompt":"bootstrap my account for cdk and plan the stack layout in typescript","skill":"aws-cdk","niche":true}
+{"prompt":"cdk diff shows drift, help me import an existing bucket","skill":"aws-cdk","niche":true}
+{"prompt":"my cloudformation stack is stuck in ROLLBACK_COMPLETE, find the root cause from the events","skill":"aws-cloudformation","niche":true}
+{"prompt":"lint this yaml template with cfn-lint and cfn-guard before I deploy","skill":"aws-cloudformation","niche":true}
+{"prompt":"ec2 instance is stuck in Pending:Wait in my auto scaling group","skill":"aws-compute","niche":true}
+{"prompt":"getting InsufficientInstanceCapacity launching g5 instances, which instance type should I use","skill":"aws-compute","niche":true}
+{"prompt":"IMDSv2 401 on my ec2 instance after I enforced tokens","skill":"aws-compute","niche":true}
+{"prompt":"my ecs fargate service keeps failing health checks and restarting tasks","skill":"aws-containers","niche":true}
+{"prompt":"which should I use for this app, eks or ecs express mode","skill":"aws-containers","niche":true}
+{"prompt":"set an ecr lifecycle policy to delete old images","skill":"aws-containers","niche":true}
+{"prompt":"we are building a social app on aws, which database should we pick","skill":"aws-database","niche":true}
+{"prompt":"dynamodb or aurora dsql for a multi-region write workload","skill":"aws-database","niche":true}
+{"prompt":"my codepipeline v2 triggers on every push, how do I limit it to main","skill":"aws-deployment","niche":true}
+{"prompt":"buildspec.yml caching for docker builds in codebuild is not working","skill":"aws-deployment","niche":true}
+{"prompt":"set up a blue green deploy with codedeploy","skill":"aws-deployment","niche":true}
+{"prompt":"write a least privilege policy from my application source code","skill":"aws-iam","niche":true}
+{"prompt":"my trust policy for the glue service role does not work, add confused deputy protection","skill":"aws-iam","niche":true}
+{"prompt":"ForAllValues condition on this bucket policy is letting everything through","skill":"aws-iam","niche":true}
+{"prompt":"sqs vs sns vs eventbridge for fanning out order events","skill":"aws-messaging-and-streaming","niche":true}
+{"prompt":"which aws service should send our transactional emails and sms","skill":"aws-messaging-and-streaming","niche":true}
+{"prompt":"route 53 failover routing with health checks for two regions","skill":"aws-networking","niche":true}
+{"prompt":"cloudfront with origin access control for an s3 bucket and signed urls","skill":"aws-networking","niche":true}
+{"prompt":"connect on-prem to aws with site-to-site vpn or direct connect","skill":"aws-networking","niche":true}
+{"prompt":"write a logs insights query to find the slowest requests in the last hour","skill":"aws-observability","niche":true}
+{"prompt":"show me the SQL over logs and traces in omni for checkout errors","skill":"aws-observability","niche":true}
+{"prompt":"create a cloudwatch alarm and omni dashboard on an existing space","skill":"aws-observability","niche":true}
+{"prompt":"how do I send a command with the aws sdk for javascript v3 client in typescript","skill":"aws-sdk-js-v3-usage","niche":true}
+{"prompt":"migrate my aws-sdk v2 javascript code to v3 clients","skill":"aws-sdk-js-v3-usage","niche":true}
+{"prompt":"paginate list_objects_v2 with boto3 and handle ClientError","skill":"aws-sdk-python-usage","niche":true}
+{"prompt":"boto3 session credentials and a presigned s3 url in python","skill":"aws-sdk-python-usage","niche":true}
+{"prompt":"call dynamodb from a swift app with the aws sdk for swift","skill":"aws-sdk-swift-usage","niche":true}
+{"prompt":"swift package that uses AWSS3 client to upload a file","skill":"aws-sdk-swift-usage","niche":true}
+{"prompt":"guardduty found a threat finding, how do I investigate it with detective","skill":"aws-security","niche":true}
+{"prompt":"list failed security hub cspm controls and set up an automation rule","skill":"aws-security","niche":true}
+{"prompt":"enable macie and inspector across my accounts","skill":"aws-security","niche":true}
+{"prompt":"lambda cold starts are killing latency, should I use snapstart","skill":"aws-serverless","niche":true}
+{"prompt":"step functions or durable functions for this long workflow","skill":"aws-serverless","niche":true}
+{"prompt":"pick between http api and rest api in api gateway","skill":"aws-serverless","niche":true}
+{"prompt":"where should I store 200 TB of archive data cheaply on aws","skill":"aws-storage","niche":true}
+{"prompt":"efs vs fsx for a shared nfs file system","skill":"aws-storage","niche":true}
+{"prompt":"replicate and back up s3 data to another region","skill":"aws-storage","niche":true}
+{"prompt":"I built this app in lovable, help me move it to aws","skill":"launch-with-aws","niche":true}
+{"prompt":"host my next.js site on aws, take it from the repo to deployed","skill":"launch-with-aws","niche":true}
+{"prompt":"first time setting up cloudwatch omni, create a space","skill":"setting-up-cloudwatch-observability","niche":true}
+{"prompt":"give my team access grants on the omni space and connect slack","skill":"setting-up-cloudwatch-observability","niche":true}
+{"prompt":"instrument my python agent with the adot sdk so traces reach omni","skill":"setting-up-cloudwatch-observability","niche":true}
+{"prompt":"aws cli says token expired, how do I log back in","skill":"signing-in-to-aws","niche":true}
+{"prompt":"set up aws credentials for local development with aws login","skill":"signing-in-to-aws","niche":true}
+{"prompt":"deploy this model as an endpoint on modal with an a100","skill":"modal-serverless-gpu","niche":true}
+{"prompt":"my modal function cold starts are slow and the image build fails","skill":"modal-serverless-gpu","niche":true}
+{"prompt":"run a nightly batch job on h100s without managing servers","skill":"modal-serverless-gpu","niche":true}
+{"prompt":"drizzle-kit generate produced a migration that drops my column","skill":"postgres-drizzle","niche":true}
+{"prompt":"add an index for this slow query, here is the explain analyze","skill":"postgres-drizzle","niche":true}
+{"prompt":"set up row level security with drizzle and a pg pool","skill":"postgres-drizzle","niche":true}
+{"prompt":"spin up a vm on exe.dev and ssh in","skill":"using-exe-dev","niche":true}
+{"prompt":"scp fails when I target exe.dev, what am I doing wrong","skill":"using-exe-dev","niche":true}
+{"prompt":"list my exe vms and delete the old one","skill":"using-exe-dev","niche":true}
+{"prompt":"ping my phone when this long build finishes with jk notify","skill":"jk-cli","niche":true}
+{"prompt":"pin all the github actions refs in this repo to shas with jk","skill":"jk-cli","niche":true}
+{"prompt":"search my idea corpus for durable workflows","skill":"jk-cli","niche":true}
+{"prompt":"/pstack how walk me through the retry logic","skill":"pstack","niche":true}
+{"prompt":"load the pstack skill poteto-help","skill":"pstack","niche":true}
+{"prompt":"use pstack to run the how skill on this repo","skill":"pstack","niche":true}
+{"prompt":"bro, say that again in plain words","skill":"bro","niche":true}
+{"prompt":"/bro","skill":"bro","niche":true}
+{"prompt":"/potetomode","skill":"potetomode","niche":true}
+{"prompt":"switch to poteto mode for this task","skill":"potetomode","niche":true}
+{"prompt":"use lean4 to prove this lemma about list reverse","skill":"lean4","niche":true}
+{"prompt":"lake build fails with unknown identifier, use the lean4 skill to fix my proof","skill":"lean4","niche":true}
+{"prompt":"use proof-skills to find the Mathlib lemma for this inequality","skill":"proof-skills","niche":true}
+{"prompt":"load proof-skills and formalize this number theory proof","skill":"proof-skills","niche":true}
