@@ -149,6 +149,7 @@ def run(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps({
             "harness": harness.id, "out": str(out), "dry_run": args.dry_run,
+            "fingerprint": skilllib.fingerprint(corpus.root, corpus.overlays),
             "placed": [{"name": p.skill.name, "tier": p.skill.tier, "dest": p.dest, "visible": p.visible,
                         "reason": p.reason} for p in placements],
             "skipped_niche": skipped,

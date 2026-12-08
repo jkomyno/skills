@@ -371,6 +371,7 @@ def test_cli_json_output_parses(small, tmp_path, capsys):
     data = json.loads(capsys.readouterr().out)
     assert data["harness"] == "agy"
     assert data["dry_run"] is True
+    assert data["fingerprint"] == skilllib.fingerprint(small.root)
     assert data["skipped_niche"] == [NICHE]
     by_name = {p["name"]: p for p in data["placed"]}
     assert by_name["review"]["visible"] is True
