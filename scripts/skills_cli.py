@@ -21,6 +21,11 @@ import skilllib  # noqa: E402
 MODULES = (
     "index_skills",
     "route",
+    "audit_overlap",
+    "compose_addenda",
+    "ingest",
+    "attribution",
+    "eval_triggers",
 )
 
 
