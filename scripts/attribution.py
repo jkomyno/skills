@@ -81,7 +81,7 @@ def render_file(entries: list[str]) -> str:
 def load_entries(skill: Skill) -> list[Entry] | None:
     """Entries of a skill's ATTRIBUTION.md, or None when the file is absent."""
     path = skill.path / ATTRIBUTION_FILE
-    return parse_entries(path.read_text(encoding="utf-8")) if path.is_file() else None
+    return parse_entries(path.read_text(encoding="utf-8", errors="replace")) if path.is_file() else None
 
 
 def entry_problems(entry: Entry) -> list[str]:
@@ -171,6 +171,8 @@ def _read_index(text: str) -> str | None:
 def write_index(corpus: Corpus) -> bool:
     """Regenerate the index in the top-level ATTRIBUTION.md. Returns True if it changed."""
     path = corpus.root / ATTRIBUTION_FILE
+    if not path.is_file():
+        raise SystemExit(f"{ATTRIBUTION_FILE}: top-level policy file is missing")
     text = path.read_text(encoding="utf-8")
     current = _read_index(text)
     if current is None:

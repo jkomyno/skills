@@ -201,8 +201,16 @@ def normalise(fetched: Fetched, name: str | None, tier: str, requires_cli: str |
     Returns (frontmatter, body, facts) where facts carries the upstream name,
     authors, detected license, and the frontmatter keys that were dropped.
     """
-    raw, body = skilllib.split_frontmatter((fetched.directory / SKILL_FILE).read_text(encoding="utf-8"))
-    upstream = skilllib.parse_frontmatter(raw, strict=False)
+    skill_file = fetched.directory / SKILL_FILE
+    if skill_file.is_symlink():
+        raise SystemExit(f"{SKILL_FILE} is a symlink; refusing to follow it out of the skill directory")
+    try:
+        raw, body = skilllib.split_frontmatter(skill_file.read_text(encoding="utf-8"))
+        upstream = skilllib.parse_frontmatter(raw, strict=False)
+    except UnicodeDecodeError:
+        raise SystemExit(f"upstream {SKILL_FILE} is not UTF-8 text") from None
+    except skilllib.FrontmatterError as exc:
+        raise SystemExit(f"upstream {SKILL_FILE} has no usable frontmatter: {exc}") from None
     upstream_meta = upstream.get("metadata") if isinstance(upstream.get("metadata"), dict) else {}
     upstream_name = str(upstream.get("name") or fetched.directory.name)
     name = name or slugify(upstream_name)
@@ -319,7 +327,25 @@ def candidate_problems(corpus: Corpus, candidate: Skill) -> list[skilllib.Proble
 def stage(corpus: Corpus, source: str, *, name: str | None = None, niche: bool = False,
           requires_cli: str | None = None, condense: bool = False, into: str | None = None,
           force: bool = False, today: datetime.date | None = None) -> Path:
-    """Fetch, normalise, and stage one skill. Returns the staging directory."""
+    """Fetch, normalise, and stage one skill. Returns the staging directory.
+
+    A run that fails part-way removes what it wrote, so a retry is not blocked.
+    """
+    if into and corpus.get(into) is None:
+        raise SystemExit(f"--into: no skill named {into!r}")
+    created: list[Path] = []
+    try:
+        return _stage(corpus, source, created, name=name, niche=niche, requires_cli=requires_cli,
+                      condense=condense, into=into, force=force, today=today)
+    except BaseException:
+        for path in created:
+            shutil.rmtree(path, ignore_errors=True)
+        raise
+
+
+def _stage(corpus: Corpus, source: str, created: list[Path], *, name: str | None, niche: bool,
+           requires_cli: str | None, condense: bool, into: str | None, force: bool,
+           today: datetime.date | None) -> Path:
     import audit_overlap
 
     tier = "niche" if niche else "atomic"
@@ -335,6 +361,7 @@ def stage(corpus: Corpus, source: str, *, name: str | None = None, niche: bool =
             if not force:
                 raise SystemExit(f"{name} is already staged; reject it first or pass --force")
             shutil.rmtree(stage_dir)
+        created.append(stage_dir)
         skill_dir = stage_dir / "skill"
         files = copy_tree(fetched.directory, skill_dir)
         upstream_addenda = skill_dir / skilllib.ADDENDA_DIR
@@ -363,7 +390,8 @@ def stage(corpus: Corpus, source: str, *, name: str | None = None, niche: bool =
     mode, target_name, novel, patch_ok = "new", None, [], None
     if condense:
         mode = "condense"
-        target_name = into or next((p.a if p.b == name else p.b for p in pairs
+        # A candidate that shares a name with an existing skill is a version of that skill.
+        target_name = into or (name if corpus.get(name) else None) or next((p.a if p.b == name else p.b for p in pairs
                                     if not corpus.get(p.a if p.b == name else p.b).is_router), None)
         target = corpus.get(target_name) if target_name else None
         if target is None:
@@ -481,6 +509,8 @@ def render_proposal(corpus: Corpus, info: dict, facts: dict, files: list[str], p
 
 
 def load_stage(root: Path, name: str) -> tuple[Path, dict]:
+    if not skilllib.NAME_RE.match(name):
+        raise SystemExit(f"{name!r} is not a staged skill name")
     stage_dir = root / STAGING / name
     try:
         return stage_dir, json.loads((stage_dir / STAGE_FILE).read_text(encoding="utf-8"))
@@ -508,6 +538,9 @@ def accept(corpus: Corpus, name: str, *, yes: bool = False, as_new: bool = False
     blockers = [f"{ATTRIBUTION_FILE}: {m}" for e in entries for m in attribution.entry_problems(e)]
     if not entries:
         blockers.append(f"{ATTRIBUTION_FILE}: no attribution entry")
+    index = root / ATTRIBUTION_FILE
+    if not index.is_file() or attribution.INDEX_START not in index.read_text(encoding="utf-8"):
+        blockers.append(f"top-level {ATTRIBUTION_FILE} is missing or has no index markers")
     notice = {n.lower() for n in corpus.config.get("attribution", "notice_licenses")}
     has_notice = (skill_dir / attribution.LICENSE_UPSTREAM).is_file()
     if any(e.license.lower() in notice for e in entries) and not has_notice:

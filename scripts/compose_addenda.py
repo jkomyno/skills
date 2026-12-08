@@ -20,6 +20,7 @@ from skilllib import ADDENDA_DIR, OPENAI_YAML, SKILL_FILE, Corpus, Harness, Skil
 
 MANIFEST = ".skills-compose.json"
 HIDDEN_DIR = "_hidden"
+_DEST_RE = re.compile(rf"(?:{HIDDEN_DIR}/)?[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
 @dataclass(frozen=True)
@@ -117,9 +118,11 @@ def _read_manifest(out: Path) -> list[str]:
     if not path.is_file():
         return []
     try:
-        return list(json.loads(path.read_text(encoding="utf-8")).get("skills", []))
-    except (json.JSONDecodeError, AttributeError):
+        entries = json.loads(path.read_text(encoding="utf-8")).get("skills", [])
+    except (json.JSONDecodeError, AttributeError, UnicodeDecodeError):
         return []
+    # The manifest decides what gets deleted, so accept only the shapes this tool writes.
+    return [e for e in entries if isinstance(e, str) and _DEST_RE.fullmatch(e)]
 
 
 def run(args: argparse.Namespace) -> int:
