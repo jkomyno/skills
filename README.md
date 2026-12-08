@@ -134,7 +134,7 @@ Hidden skills carry both flags in the repository, so they are hidden wherever a 
 
 The evals are deterministic: they rank skills exactly as `route` does, and include two prompt sets written without sight of the skills. They cost nothing, cannot flake, and catch a corpus that confuses itself, such as two descriptions fighting over one prompt or a skill no prompt reaches.
 
-They do not tell you what a model in a harness will pick. For that, case files carry behavior checks that are graded against transcripts of real runs when you supply them, and reported as skipped when you do not. See [docs/evals.md](docs/evals.md).
+Use `eval --transcripts DIR` to grade observed skill loads, tool calls, and replies against case expectations. See [docs/evals.md](docs/evals.md) for fixture format and capture instructions.
 
 ## Adapting someone else's skill
 

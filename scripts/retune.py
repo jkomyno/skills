@@ -351,10 +351,12 @@ def _case_files(root: Path, name: str) -> list[Path]:
     found = []
     for path in sorted(root.glob(CASES_GLOB)):
         try:
-            if tomllib.loads(path.read_text(encoding="utf-8")).get("skill") == name:
-                found.append(path)
+            case = tomllib.loads(path.read_text(encoding="utf-8"))
         except (OSError, tomllib.TOMLDecodeError):
             continue
+        loads = case.get("transcript_must_load")
+        if case.get("skill") == name or (isinstance(loads, list) and name in loads):
+            found.append(path)
     return found
 
 
@@ -539,7 +541,7 @@ def run(args: argparse.Namespace) -> int:
     for key in ("stale_days", "min_cases"):
         value = getattr(args, key)
         if value is not None:
-            corpus.config.data["retune"][key] = value
+            corpus.config.data["retune"] = {**corpus.config.section("retune"), key: value}
     result = collect(corpus)
     if args.apply:
         proposal = _find(corpus, result["proposals"], args.apply)

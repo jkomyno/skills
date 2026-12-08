@@ -232,6 +232,22 @@ def test_cli_case_load_errors_fail_the_run(small_corpus, capsys):
     assert run_command(small_corpus.root, "--json", "--triggers-only") == 0
 
 
+def test_cli_transcripts_are_opt_in_and_failed_checks_fail_the_run(small_corpus, capsys):
+    write_triggers(small_corpus, PERFECT)
+    small_corpus.write("evals/cases/commit.toml", 'id = "commit"\nprompt = "write a commit message"\n'
+                       'harness = "codex"\nskill = "commit-message"\ntranscript_must_load = ["commit-message"]\n')
+    fixture = small_corpus.write("evals/transcripts/commit.json", '{"harness": "codex", "events": []}\n')
+
+    assert run_command(small_corpus.root, "--json") == 0
+    assert "transcripts" not in json.loads(capsys.readouterr().out)
+
+    assert run_command(small_corpus.root, "--json", "--transcripts", str(fixture.parent)) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["triggers"]["passed"] is True
+    assert report["transcripts"] == {"pass": 0, "fail": 1, "skip": 0}
+    assert report["passed"] is False
+
+
 def test_cli_human_output(small_corpus, capsys):
     write_triggers(small_corpus, [*PERFECT, {"prompt": "write a commit message", "router": "review"}])
     small_corpus.write("evals/cases/ok.toml", 'id = "ok"\nprompt = "review my pull request"\nrouter = "review"\n')

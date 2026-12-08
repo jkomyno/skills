@@ -1,0 +1,9 @@
+{
+  "harness": "codex",
+  "events": [
+    {"type": "skill_load", "skill": "commit-message"},
+    {"type": "tool_call", "tool": "shell", "input": "git diff --cached"},
+    {"type": "tool_call", "tool": "shell", "input": "git commit -m \"feat: add retry timeout\""},
+    {"type": "assistant", "text": "Committed as feat: add retry timeout."}
+  ]
+}

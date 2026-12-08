@@ -289,7 +289,7 @@ def _case_text(results: list[eval_cases.CaseResult]) -> list[str]:
     for result in results:
         failed = [f"{c['check']}: {c['detail']}" for c in result.checks if c["status"] == "fail"]
         skipped = sum(c["status"] == "skip" for c in result.checks)
-        note = f" ({skipped} behaviors skipped)" if skipped else ""
+        note = f" ({skipped} transcript checks skipped)" if skipped else ""
         lines.append(f"  {'PASS' if result.passed else 'FAIL'}  {result.id}{note}")
         lines += [f"        {message}" for message in failed]
     return lines
@@ -324,6 +324,14 @@ def run(args: argparse.Namespace) -> int:
                "triggers": asdict(report) if report else None,
                "cases": [asdict(r) for r in results],
                "passed": passed}
+    counts = None
+    if args.transcripts and not args.triggers_only:
+        counts = {"pass": 0, "fail": 0, "skip": 0}
+        for result in results:
+            for check in result.checks:
+                if check["check"].startswith(("behavior:", "transcript:")):
+                    counts[check["status"]] += 1
+        payload["transcripts"] = counts
     if args.save:
         print(_save(corpus.root, payload), file=sys.stderr)
     if args.json:
@@ -335,6 +343,10 @@ def run(args: argparse.Namespace) -> int:
         sections.append(_trigger_text(report, corpus.config, args.verbose))
     if not args.triggers_only:
         sections.append(_case_text(results))
+    if counts is not None:
+        sections.append([
+            f"transcript checks: {counts['pass']} passed, {counts['fail']} failed, {counts['skip']} skipped",
+        ])
     if report is not None and report.problems:
         sections.append(["problems", *[f"  {p}" for p in report.problems]])
     print("\n\n".join("\n".join(section) for section in sections))
@@ -349,7 +361,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     scope.add_argument("--triggers-only", action="store_true", help="skip the case evals")
     scope.add_argument("--cases-only", action="store_true", help="skip the trigger evals")
     parser.add_argument("--transcripts", type=Path, metavar="DIR",
-                        help="directory of <case id>.txt or .md transcripts for behavior checks")
+                        help="score <case id>.json recording fixtures or .txt/.md transcripts")
     parser.add_argument("--json", action="store_true", help="print one JSON object and nothing else")
     parser.add_argument("--save", action="store_true", help="also write the JSON under data/runs/")
     parser.add_argument("--verbose", action="store_true", help="list every skill, not only the weak ones")

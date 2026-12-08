@@ -40,7 +40,7 @@ The report puts judgment proposals with adequate coverage first. Within the same
 
 `apply` prints the exact plan first: every directory deleted or moved, every file edited, the router lines removed, and a warning for any router line that still mentions the skill. It then asks. Without `--yes` and without a terminal it changes nothing and exits 1.
 
-A cut deletes the skill directory, its entry in each router's `metadata.routes`, the router table rows and list items that name it in backticks, its lines in `evals/triggers/*.jsonl`, and its `evals/cases/*.toml` files. A move relocates the directory to `skills/niche/`, adds `requires-cli` when missing, drops it from routers, and rewrites its trigger cases as `niche` cases.
+A cut deletes the skill directory, its entry in each router's `metadata.routes`, the router table rows and list items that name it in backticks, its lines in `evals/triggers/*.jsonl`, and any `evals/cases/*.toml` files that expect it to rank or load. A move relocates the directory to `skills/niche/`, adds `requires-cli` when missing, drops it from routers, and rewrites its trigger cases as `niche` cases.
 
 Each applied proposal appends to `retune/LOG.md`: date, id, rationale, evidence, and the paths changed. Commit the log with the change. Afterwards `retune` runs the lint and prints what is still broken; run `eval` before committing.
 

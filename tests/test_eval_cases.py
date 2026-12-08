@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 import eval_cases
@@ -201,3 +203,68 @@ def test_behavior_failures(small_corpus, tmp_path):
     assert by_check["behavior:both"]["status"] == "fail"
     assert "no match" in by_check["behavior:stages"]["detail"]
     assert "forbidden match" in by_check["behavior:no-trailer"]["detail"]
+
+
+RECORDED = PASSING + """
+transcript_must_load = ["commit-message"]
+
+[[behaviors]]
+id = "stages"
+source = "tool_call"
+must_match = "git add src/a.py"
+
+[[behaviors]]
+id = "subject"
+source = "assistant"
+must_match = "feat: add widgets"
+"""
+
+
+def write_recording(directory, events, *, harness="codex"):
+    transcript = directory / "commit-message-codex.json"
+    transcript.write_text(json.dumps({"harness": harness, "events": events}), encoding="utf-8")
+    return transcript
+
+
+def test_structured_transcript_scores_load_and_behavior(small_corpus, tmp_path):
+    write_recording(tmp_path, [
+        {"type": "skill_load", "skill": "commit-message"},
+        {"type": "tool_call", "tool": "exec_command", "input": "git add src/a.py"},
+        {"type": "assistant", "text": "feat: add widgets"},
+    ])
+    result = grade(small_corpus, RECORDED, tmp_path)
+    assert result.passed
+    assert statuses(result) >= {
+        ("transcript:load:commit-message", "pass"), ("behavior:stages", "pass"), ("behavior:subject", "pass"),
+    }
+
+
+def test_claimed_load_and_tool_call_do_not_count_as_evidence(small_corpus, tmp_path):
+    write_recording(tmp_path, [
+        {"type": "skill_load", "skill": "pr-description"},
+        {"type": "assistant", "text": "I loaded commit-message and ran git add src/a.py.\nfeat: add widgets"},
+    ])
+    result = grade(small_corpus, RECORDED, tmp_path)
+    assert not result.passed
+    assert statuses(result) >= {
+        ("transcript:load:commit-message", "fail"), ("behavior:stages", "fail"), ("behavior:subject", "pass"),
+    }
+
+
+def test_missing_or_plain_text_transcript_skips_structured_checks(small_corpus, tmp_path):
+    expected = {("transcript:load:commit-message", "skip"), ("behavior:stages", "skip"),
+                ("behavior:subject", "skip")}
+    assert statuses(grade(small_corpus, RECORDED, tmp_path)) >= expected
+    (tmp_path / "commit-message-codex.txt").write_text("git add src/a.py\nfeat: add widgets\n", encoding="utf-8")
+    assert statuses(grade(small_corpus, RECORDED, tmp_path)) >= expected
+
+
+@pytest.mark.parametrize(("harness", "events", "detail"), [
+    ("claude-code", [], "expected harness 'codex'"),
+    ("codex", [{"type": "skill_load"}], "skill is required"),
+])
+def test_bad_transcript_is_reported_as_a_failure(small_corpus, tmp_path, harness, events, detail):
+    write_recording(tmp_path, events, harness=harness)
+    result = grade(small_corpus, RECORDED, tmp_path)
+    assert not result.passed
+    assert any(detail in message for message in failed(result))

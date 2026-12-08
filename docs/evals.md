@@ -3,7 +3,7 @@
 Evals exist so that changing a description, merging two skills, or cutting one is a measured decision. They run in CI on every push.
 
 ```bash
-python3 scripts/skills_cli.py eval                 # everything
+python3 scripts/skills_cli.py eval                 # trigger and static case checks
 python3 scripts/skills_cli.py eval --triggers-only
 python3 scripts/skills_cli.py eval --json --save   # archive the run under data/runs/
 ```
@@ -12,7 +12,7 @@ python3 scripts/skills_cli.py eval --json --save   # archive the run under data/
 
 The evals are deterministic. They rank skills exactly as `route` does, so they cost nothing and cannot flake. They measure whether the words in a skill's name, description, and body separate it from its neighbours for the prompts it should answer.
 
-They do not measure what a model in a harness actually picks. A router that scores well here can still be ignored by a model, and the reverse. Treat a passing score as "the corpus is not confusing itself", and treat a failing score as a real defect in a description. Model-in-the-loop runs plug in through transcripts (below).
+Trigger scores measure retrieval. Recorded harness runs provide separate evidence about which skills were loaded and which instructions were followed.
 
 ## How ranking works
 
@@ -73,7 +73,52 @@ must_match = "git add [^-.]"
 
 Graded without a model: the router wins, the skill is in the top three and routed by that router, and the composed text of router plus skill satisfies `context_must_contain` and `context_must_not_contain`.
 
-Graded only with a transcript: each `[[behaviors]]` entry is a regular expression checked against `<dir>/<id>.txt` or `<dir>/<id>.md` when you pass `--transcripts <dir>`. Produce those files from real agent runs in whatever harness you like. Without a transcript, behaviors are reported as skipped, never as passed.
+## Transcript evals
+
+Record a run for any subset of case IDs and save each fixture as `evals/transcripts/<id>.json`. Opt in with `eval --transcripts evals/transcripts`. `--cases-only` skips trigger ranking and `--json` includes counts of passing, failing, and skipped transcript checks. Missing fixtures skip the associated checks. A malformed fixture or failed check makes the run fail.
+
+Use `transcript_must_load` in the case TOML to name skills whose loaded content must be observed. A behavior's optional `source` selects `assistant` text or `tool_call` inputs for its regex. An omitted `source` checks both in transcript order.
+
+```toml
+transcript_must_load = ["commit-message"]
+
+[[behaviors]]
+id = "inspects-staged"
+description = "The agent asks Git for the staged diff."
+source = "tool_call"
+must_match = '(?m)^git diff (--cached|--staged)(\s|$)'
+```
+
+```json
+{
+  "harness": "codex",
+  "events": [
+    {"type": "skill_load", "skill": "commit-message"},
+    {"type": "tool_call", "tool": "shell", "input": "git diff --cached"},
+    {"type": "assistant", "text": "feat: add retry timeout"}
+  ]
+}
+```
+
+Use the harness ID from `harnesses.toml` and match the case's `harness` when set. Give each harness its own case ID when comparing runs of the same prompt. `skill_load` records a confirmed activation or successful read of the relevant `SKILL.md`. `tool_call` records the actual request with the relevant command or argument in `input`. `assistant` records emitted assistant text. Keep the events in order. Score claims about actions against tool evidence, and use `assistant` for instructions about what the reply should say.
+
+Existing `<id>.txt` and `<id>.md` files still work for unscoped `[[behaviors]]`. JSON takes precedence for a case with both formats. Skill loads and source-specific behaviors need a structured fixture.
+
+### Capture a run
+
+1. In a disposable workspace, install the [composed skills for the harness](harnesses.md), prepare the task's inputs, and start a fresh session. Use the prompt from the case as written.
+2. Capture the run with the appropriate CLI. Set `prompt` to the case prompt and use the permissions needed for that case in the disposable workspace.
+
+   | Harness | Capture command | What to keep |
+   | --- | --- | --- |
+   | Claude Code | `claude -p --verbose --output-format stream-json "$prompt" > claude.jsonl` | Assistant text and tool-use blocks. Confirm a `Skill` activation or `Read` of the skill against its tool result. |
+   | Codex | `codex exec --json "$prompt" > codex.jsonl` | Completed assistant messages and command or other tool items. Confirm a `SKILL.md` read from the returned content and the command result. |
+   | Pi | `pi --print --mode json "$prompt" > pi.jsonl` | Assistant text from `message_end` and inputs from `tool_execution_start`. Confirm a read by matching a successful `tool_execution_end` on `toolCallId`. |
+
+   [Claude Code CLI](https://code.claude.com/docs/en/cli-reference), [Codex non-interactive mode](https://developers.openai.com/codex/noninteractive/), and [Pi JSON mode](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/json.md).
+
+3. Project the raw events into the JSON shape above. Record all calls and replies relevant to the checks, including unexpected ones. Omit prompts, reasoning, and raw tool outputs. Redact sensitive values and machine-local paths while preserving the evidence the patterns check. A mention of a skill, a path search, or a failed read does not establish a load.
+4. Run `python3 scripts/skills_cli.py eval --cases-only --transcripts evals/transcripts` to grade the fixtures offline. For a format example, pass `evals/transcripts/examples` as the directory. That fixture is illustrative.
 
 ## Blind sets
 

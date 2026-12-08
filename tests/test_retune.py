@@ -333,6 +333,8 @@ def test_apply_without_yes_or_a_terminal_changes_nothing(cuttable, monkeypatch, 
 
 
 def test_apply_cut_removes_the_skill_and_everything_that_points_at_it(cuttable, capsys):
+    cuttable.write("evals/cases/commit-and-pr.toml",
+                   'id = "c"\nprompt = "x"\nskill = "pr-description"\ntranscript_must_load = ["commit-message"]\n')
     router_before = (cuttable.root / "skills/routers/write/SKILL.md").read_text("utf-8")
     today = datetime.date(2026, 12, 8)
     assert retune.apply(cuttable.load(), cut_proposal("commit-message"), yes=True, today=today) == 0
@@ -349,6 +351,7 @@ def test_apply_cut_removes_the_skill_and_everything_that_points_at_it(cuttable, 
     assert [json.loads(line)["skill"] for line in triggers[:-1]] == ["pr-description"]
     assert triggers[-1] == "not json at all"
     assert not (root / "evals/cases/commit-message-base.toml").exists()
+    assert not (root / "evals/cases/commit-and-pr.toml").exists()
     assert (root / "evals/cases/pr-description-base.toml").exists()
     out = capsys.readouterr().out
     assert "warning: skills/routers/write/SKILL.md:" in out
