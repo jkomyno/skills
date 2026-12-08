@@ -1,0 +1,18 @@
+id = "recorded-pi-prose"
+prompt = "Read `.pi/skills/write/SKILL.md` and follow its routing instructions. Tighten this note without dropping any facts: I just wanted to let you know that the billing dashboard is delayed until Tuesday because the invoice import failed."
+harness = "pi"
+router = "write"
+skill = "plain-prose"
+transcript_must_load = ["write", "plain-prose"]
+
+[[behaviors]]
+id = "keep-cause"
+description = "Keep the billing dashboard, Tuesday, and the failed invoice import."
+source = "assistant"
+must_match = '(?is)(?=.*\bbilling dashboard\b)(?=.*\bTuesday\b)(?=.*\binvoice import\b)(?=.*\bfailed\b)'
+
+[[behaviors]]
+id = "remove-filler"
+description = "Remove the throat-clearing opener."
+source = "assistant"
+must_not_match = '(?i)just wanted to'

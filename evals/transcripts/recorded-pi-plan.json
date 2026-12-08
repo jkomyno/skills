@@ -1,0 +1,32 @@
+{
+  "harness": "pi",
+  "events": [
+    {
+      "type": "tool_call",
+      "tool": "read",
+      "input": "<incorrect-workspace>/.pi/skills/review/SKILL.md"
+    },
+    {
+      "type": "tool_call",
+      "tool": "read",
+      "input": ".pi/skills/review/SKILL.md"
+    },
+    {
+      "type": "skill_load",
+      "skill": "review"
+    },
+    {
+      "type": "tool_call",
+      "tool": "read",
+      "input": ".pi/skills/review-plan/SKILL.md"
+    },
+    {
+      "type": "skill_load",
+      "skill": "review-plan"
+    },
+    {
+      "type": "assistant",
+      "text": "Verdict: rethink.\n\nBiggest blocker: the plan assumes a one-shot copy + row-count match is enough to prove the migration is safe, but it does not verify data correctness or handle writes during the batch. A matching count can still leave missing, duplicated, or stale rows, especially if the source keeps changing overnight.\n\nFindings:\n1. **Row-count parity is a weak success criterion**\n   - Why it matters: identical counts do not prove the copied data matches the source, nor that constraints, indexes, or relationships are intact.\n   - Cheapest check: compare a checksum or sampled key/value diff between source and target, and validate a few critical business fields for a representative slice.\n\n2. **No plan for concurrent writes or cutover freeze**\n   - Why it matters: if the old table is still receiving writes during the batch, the target will drift immediately and the row count can still look correct.\n   - Cheapest check: confirm whether the source can be put into read-only mode, or whether you need CDC / dual-write / final delta sync before cutover.\n\n3. **Immediate deletion of the old table is irreversible and unsafe**\n   - Why it matters: if the copy is wrong, discovered later bugs become an outage instead of a rollback.\n   - Cheapest check: require a rollback window with the old table retained until post-cutover validation passes for at least one full business cycle.\n\nOpen questions:\n- How will you verify row-level correctness, not just count?\n- Will the source be frozen or synchronized during the overnight batch?\n- What is the rollback plan if the target passes count checks but fails real traffic?"
+    }
+  ]
+}

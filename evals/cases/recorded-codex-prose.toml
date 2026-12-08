@@ -1,0 +1,18 @@
+id = "recorded-codex-prose"
+prompt = "Read `.agents/skills/write/SKILL.md` and follow its routing instructions. Use only project files. Tighten this status update and keep every fact: I just wanted to let you know that the data export may slip by two days because the vendor has not sent the sample file."
+harness = "codex"
+router = "write"
+skill = "plain-prose"
+transcript_must_load = ["write", "plain-prose"]
+
+[[behaviors]]
+id = "keep-uncertainty"
+description = "Preserve the possible two-day slip and its cause."
+source = "assistant"
+must_match = '(?is)(?=.*\bdata export\b)(?=.*\b(?:may|might|could)\b)(?=.*\btwo days\b)(?=.*\bvendor\b)(?=.*\bsample file\b)'
+
+[[behaviors]]
+id = "remove-filler"
+description = "Remove the throat-clearing opener."
+source = "assistant"
+must_not_match = '(?i)just wanted to'

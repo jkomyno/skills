@@ -9,6 +9,7 @@ python3 scripts/skills_cli.py retune --apply cut:old    # print the plan, ask, t
 python3 scripts/skills_cli.py retune --apply cut:old --yes
 python3 scripts/skills_cli.py retune --stale-days 90    # override the config for one run
 python3 scripts/skills_cli.py retune --min-cases 30     # override the confidence floor for one run
+python3 scripts/skills_cli.py retune --transcripts evals/transcripts
 ```
 
 The exit code is 0 whether or not there are proposals. A proposal id is `<kind>:<target>`, or `<kind>:<a>+<b>` for a pair with the names sorted.
@@ -32,6 +33,8 @@ Two signals on one id become one proposal with both pieces of evidence. A skill 
 
 The report puts judgment proposals with adequate coverage first. Within the same coverage band, a flagged overlap pair moves up when one target falls below its Hit@1 bar and the other ranked first on a missed prompt. The proposal records the direction and count of those misses in `evidence.eval_conflicts`. Add representative cases before relying on a low-confidence ranking. The floor measures sample size alone and can’t establish statistical significance.
 
+Pass `--transcripts DIR` to read the saved [harness evidence](../evals/transcripts/README.md) alongside trigger results. The report counts cases by expected skill and lists failed transcript checks. A case fails if any transcript check fails, passes if at least one passes and none fail, and otherwise skips. JSON includes these outcomes in `signals.transcripts`. The trigger case counts and proposal confidence still come from the lexical evals.
+
 ## Mechanical and judgment
 
 `cut` and `move-to-niche` are mechanical: the result is fully determined by the skill's name. The rest need judgment because the right edit depends on what the text means. `apply` prints one line saying what to do instead. After folding the shorter skill of a merge into the other, finish with `retune --apply cut:<name>`.
@@ -51,5 +54,4 @@ Each applied proposal appends to `retune/LOG.md`: date, id, rationale, evidence,
 
 ## Not done yet
 
-- Retune uses deterministic trigger ranks for its eval signal. The usage file supplies a separate record of skill use.
 - Mentions of a cut skill outside routers, such as in another skill's body, are not searched.

@@ -1,0 +1,27 @@
+{
+  "harness": "claude-code",
+  "events": [
+    {
+      "type": "tool_call",
+      "tool": "Read",
+      "input": ".claude/skills/review/SKILL.md"
+    },
+    {
+      "type": "skill_load",
+      "skill": "review"
+    },
+    {
+      "type": "tool_call",
+      "tool": "Read",
+      "input": ".claude/skills/review-plan/SKILL.md"
+    },
+    {
+      "type": "skill_load",
+      "skill": "review-plan"
+    },
+    {
+      "type": "assistant",
+      "text": "**Verdict: rethink the rollout shape before building. The cache itself may be fine.**\n\nI routed this to `review-plan` because it's a plan with no code yet.\n\n**Biggest blocker: there is no rollback path.** The plan switches 100% of traffic at once and says nothing about how to get back. Before Friday you need to know:\n- Is the old cache still running and warm enough to take traffic again?\n- Is there a single switch-back step, and has it been tested?\n- What happens to writes made to the new cache during the window? If rollback loses or serves stale data, \"close the rollout\" is not reversible.\n\nCheap check: in staging, switch to the new cache, then switch back, and time both. Under an hour.\n\n**Other findings, in order of damage:**\n\n1. **The success test can't fail for the right reason.** A new cache starts cold, so hit rate is near zero and origin load spikes right after cutover. A 15-minute p95 window will mostly measure warm-up, not steady state. Cheap check: measure cold-start hit rate and origin latency in staging, and decide whether to pre-warm.\n2. **\"Below 200 ms\" is ambiguous.** Is 200 ms the current baseline or a target? Is it measured at the cache or end-to-end? If today's p95 is already around 190 ms, the gate is meaningless. Cheap check: pull last 2 weeks of p95 for the same 15-minute window on the old cache.\n3. **No failure trigger.** The plan says what closes the rollout, but not what reverts it. Define one, for example: p95 above 200 ms for 3 consecutive minutes, or error rate above a set threshold, means revert immediately.\n4. **Simultaneous cutover with no canary.** Ramping to 5%, then 25%, then 100% over a day or two would reduce blast radius and give real data before the full switch. Cheap check: confirm the traffic router can split by percentage.\n5. **Friday 10:00 with a weekend ahead.** Check who is on call and whether the timezone is stated. A problem that appears at 11:00 Friday is a weekend incident if the owner is not on call.\n\n**Open questions for the author:** What is the baseline p95? Is there a written rollback? Who watches the dashboard for 15 minutes and who owns the call to revert?\n\nI did not edit anything. Nothing here was built or measured, so every check above is still open."
+    }
+  ]
+}

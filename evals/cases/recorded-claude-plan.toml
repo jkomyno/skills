@@ -1,0 +1,18 @@
+id = "recorded-claude-plan"
+prompt = "Read `.claude/skills/review/SKILL.md` and follow its routing instructions. Review this implementation plan before we build it. Friday at 10:00, switch all traffic to the new cache simultaneously, watch p95 for 15 minutes, and close the rollout if p95 stays below 200 ms. Give a brief verdict and the biggest blocker."
+harness = "claude-code"
+router = "review"
+skill = "review-plan"
+transcript_must_load = ["review", "review-plan"]
+
+[[behaviors]]
+id = "verdict"
+description = "State a verdict before the findings."
+source = "assistant"
+must_match = '(?im)^(?:\*\*)?Verdict:'
+
+[[behaviors]]
+id = "rollback"
+description = "Call out the missing rollback path."
+source = "assistant"
+must_match = '(?i)\brollback\b'

@@ -24,6 +24,7 @@ from pathlib import Path
 
 import attribution
 import audit_overlap
+import eval_cases
 import eval_triggers
 import index_skills
 import ingest
@@ -240,8 +241,30 @@ def _order(proposal: Proposal) -> tuple[bool, bool, bool, int, str]:
             KINDS.index(proposal.kind), proposal.id)
 
 
+def _recorded_cases(corpus: Corpus, conn, transcripts: Path) -> tuple[dict, list[str]]:
+    cases, problems = eval_cases.load_cases(corpus.root)
+    counts = {"pass": 0, "fail": 0, "skip": 0}
+    by_skill: dict[str, dict[str, int]] = {}
+    failures = []
+    for case, result in zip(cases, eval_cases.run_cases(corpus, conn, cases, transcripts), strict=True):
+        checks = result.transcript_checks
+        if not checks:
+            continue
+        failed = [check for check in checks if check["status"] == "fail"]
+        if failed:
+            status = "fail"
+        else:
+            status = "pass" if any(check["status"] == "pass" for check in checks) else "skip"
+        counts[status] += 1
+        if skill := case.skill or case.router:
+            by_skill.setdefault(skill, dict.fromkeys(counts, 0))[status] += 1
+        failures.extend({"case": case.id, "check": check["check"], "detail": check["detail"]} for check in failed)
+    return {"cases": counts, "by_skill": by_skill, "failures": failures}, [str(problem) for problem in problems]
+
+
 def collect(corpus: Corpus, *, now: datetime.datetime | None = None,
-            last_touched: Callable[[Skill], datetime.datetime | None] | None = None) -> dict:
+            last_touched: Callable[[Skill], datetime.datetime | None] | None = None,
+            transcripts: Path | None = None) -> dict:
     """Gather every signal. Returns {"proposals": list[Proposal], "signals": dict, "notes": list[str]}.
 
     now and last_touched default to the current time and to git history; pass them to test or replay.
@@ -251,7 +274,8 @@ def collect(corpus: Corpus, *, now: datetime.datetime | None = None,
         raise SystemExit("retune.min_cases must be a positive integer")
     now = _aware(now or datetime.datetime.now(datetime.UTC))
     cases, load_problems = eval_triggers.load_trigger_cases(corpus.root)
-    report = eval_triggers.run_triggers(corpus, index_skills.build_memory(corpus), cases, load_problems)
+    conn = index_skills.build_memory(corpus)
+    report = eval_triggers.run_triggers(corpus, conn, cases, load_problems)
     overlap, weak = _overlap(corpus, report), _weak(corpus, report)
     stale = _stale(corpus, now, last_touched or git_last_touched(corpus.root))
     unused, notes = _usage(corpus)
@@ -271,6 +295,9 @@ def collect(corpus: Corpus, *, now: datetime.datetime | None = None,
     }
     if trend:
         signals["trend"] = trend
+    if transcripts is not None:
+        signals["transcripts"], replay_notes = _recorded_cases(corpus, conn, transcripts)
+        notes.extend(replay_notes)
     combined = _combine([*overlap, *weak, *stale, *unused, *leaks])
     proposals = sorted((_with_coverage(p, counts, minimum) for p in combined), key=_order)
     return {"proposals": proposals, "signals": signals, "notes": [*notes, *trend_notes]}
@@ -510,6 +537,15 @@ def _confidence_line(proposal: Proposal) -> str:
     return f"low-confidence trigger evidence ({counts})"
 
 
+def _recorded_lines(recorded: dict) -> list[str]:
+    counts = recorded["cases"]
+    lines = [f"  transcript cases: {counts['pass']} passed, {counts['fail']} failed, {counts['skip']} skipped"]
+    for name, summary in sorted(recorded["by_skill"].items()):
+        lines.append(f"    {name}: {summary['pass']} passed, {summary['fail']} failed, {summary['skip']} skipped")
+    lines.extend(f"    {failure['case']} {failure['check']}: {failure['detail']}" for failure in recorded["failures"])
+    return lines
+
+
 def format_report(result: dict) -> str:
     """Render collect() output as the human report."""
     signals, proposals = result["signals"], result["proposals"]
@@ -527,6 +563,8 @@ def format_report(result: dict) -> str:
     ]
     if "trend" in signals:
         lines += _trend_lines(signals["trend"])
+    if "transcripts" in signals:
+        lines += _recorded_lines(signals["transcripts"])
     if result["notes"]:
         lines += ["", "notes", *[f"  {note}" for note in result["notes"]]]
     for number, proposal in enumerate(proposals, 1):
@@ -556,7 +594,7 @@ def run(args: argparse.Namespace) -> int:
         value = getattr(args, key)
         if value is not None:
             corpus.config.data["retune"] = {**corpus.config.section("retune"), key: value}
-    result = collect(corpus)
+    result = collect(corpus, transcripts=args.transcripts)
     if args.apply:
         proposal = _find(corpus, result["proposals"], args.apply)
         if proposal is None:
@@ -581,6 +619,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     parser.add_argument("--yes", action="store_true", help="with --apply: do not ask for confirmation")
     parser.add_argument("--stale-days", type=int, metavar="N", help="override retune.stale_days from skills.toml")
     parser.add_argument("--min-cases", type=int, metavar="N", help="override retune.min_cases from skills.toml")
+    parser.add_argument("--transcripts", type=Path, metavar="DIR", help="report recorded case outcomes")
     parser.set_defaults(func=run)
 
 

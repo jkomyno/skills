@@ -1,0 +1,27 @@
+{
+  "harness": "pi",
+  "events": [
+    {
+      "type": "tool_call",
+      "tool": "read",
+      "input": ".pi/skills/write/SKILL.md"
+    },
+    {
+      "type": "skill_load",
+      "skill": "write"
+    },
+    {
+      "type": "tool_call",
+      "tool": "read",
+      "input": ".pi/skills/plain-prose/SKILL.md"
+    },
+    {
+      "type": "skill_load",
+      "skill": "plain-prose"
+    },
+    {
+      "type": "assistant",
+      "text": "The billing dashboard is delayed until Tuesday because the invoice import failed."
+    }
+  ]
+}

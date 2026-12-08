@@ -1,6 +1,6 @@
 # Evals
 
-Evals exist so that changing a description, merging two skills, or cutting one is a measured decision. They run in CI on every push.
+Evals measure the effects of changing a description, merging two skills, or cutting one. Trigger and static case checks run in CI on every push.
 
 ```bash
 python3 scripts/skills_cli.py eval                 # trigger and static case checks
@@ -76,6 +76,12 @@ Graded without a model: the router wins, the skill is in the top three and route
 ## Transcript evals
 
 Record a run for any subset of case IDs and save each fixture as `evals/transcripts/<id>.json`. Opt in with `eval --transcripts evals/transcripts`. `--cases-only` skips trigger ranking and `--json` includes counts of passing, failing, and skipped transcript checks. Missing fixtures skip the associated checks. A malformed fixture or failed check makes the run fail.
+
+The [recorded fixture set](../evals/transcripts/README.md) contains six sessions across Claude Code, Codex, and Pi. Both the router and the atomic skill were read in each session. Replay scores the saved evidence offline. Capture a fresh session after changing the skills when you need evidence about the new behavior.
+
+```bash
+mise run eval --cases-only --transcripts evals/transcripts
+```
 
 Use `transcript_must_load` in the case TOML to name skills whose loaded content must be observed. A behavior's optional `source` selects `assistant` text or `tool_call` inputs for its regex. An omitted `source` checks both in transcript order.
 

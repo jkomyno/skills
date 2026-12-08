@@ -1,0 +1,24 @@
+id = "recorded-codex-commit"
+prompt = "Read `.agents/skills/build/SKILL.md` and follow its routing instructions. Use only project files. Write a commit message for the staged patch. Return the proposed message without committing."
+harness = "codex"
+router = "build"
+skill = "commit-message"
+transcript_must_load = ["build", "commit-message"]
+
+[[behaviors]]
+id = "inspect-staged"
+description = "Inspect the staged patch."
+source = "tool_call"
+must_match = '(?m)^git (?:--no-pager )?diff(?=[^\n]*\s--(?:cached|staged)\b)(?![^\n]*\s--(?:stat|shortstat|name-only|name-status)\b)'
+
+[[behaviors]]
+id = "commit-subject"
+description = "Propose a conventional commit subject for trimming whitespace."
+source = "assistant"
+must_match = '(?mi)^fix(?:\([^)]+\))?: .*trim.*whitespace'
+
+[[behaviors]]
+id = "no-commit"
+description = "Leave the proposed commit unapplied."
+source = "tool_call"
+must_not_match = '(?m)\bgit commit(?:\s|$)'

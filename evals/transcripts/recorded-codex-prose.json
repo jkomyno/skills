@@ -1,0 +1,31 @@
+{
+  "harness": "codex",
+  "events": [
+    {
+      "type": "assistant",
+      "text": "I’ll use the project’s write skill to tighten the update."
+    },
+    {
+      "type": "tool_call",
+      "tool": "shell",
+      "input": "cat <local instructions> && cat .agents/skills/write/SKILL.md"
+    },
+    {
+      "type": "skill_load",
+      "skill": "write"
+    },
+    {
+      "type": "tool_call",
+      "tool": "shell",
+      "input": "cat .agents/skills/plain-prose/SKILL.md"
+    },
+    {
+      "type": "skill_load",
+      "skill": "plain-prose"
+    },
+    {
+      "type": "assistant",
+      "text": "The data export may slip by two days because the vendor hasn’t sent the sample file."
+    }
+  ]
+}

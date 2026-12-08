@@ -328,9 +328,8 @@ def run(args: argparse.Namespace) -> int:
     if args.transcripts and not args.triggers_only:
         counts = {"pass": 0, "fail": 0, "skip": 0}
         for result in results:
-            for check in result.checks:
-                if check["check"].startswith(("behavior:", "transcript:")):
-                    counts[check["status"]] += 1
+            for check in result.transcript_checks:
+                counts[check["status"]] += 1
         payload["transcripts"] = counts
     if args.save:
         print(_save(corpus.root, payload), file=sys.stderr)

@@ -53,6 +53,10 @@ class CaseResult:
     passed: bool
     checks: list[dict]  # each {"check": str, "status": "pass" | "fail" | "skip", "detail": str}
 
+    @property
+    def transcript_checks(self) -> list[dict]:
+        return [check for check in self.checks if check["check"].startswith(("behavior:", "transcript:"))]
+
 
 @dataclass(frozen=True)
 class Transcript:

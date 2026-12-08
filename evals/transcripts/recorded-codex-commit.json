@@ -1,0 +1,61 @@
+{
+  "harness": "codex",
+  "events": [
+    {
+      "type": "assistant",
+      "text": "I’ll use the build skill to inspect the staged patch and draft the commit message."
+    },
+    {
+      "type": "tool_call",
+      "tool": "shell",
+      "input": "cat <local instructions>"
+    },
+    {
+      "type": "tool_call",
+      "tool": "shell",
+      "input": "cat .agents/skills/build/SKILL.md"
+    },
+    {
+      "type": "skill_load",
+      "skill": "build"
+    },
+    {
+      "type": "tool_call",
+      "tool": "shell",
+      "input": "rg --files --hidden -g 'AGENTS*.md' -g '!.git'"
+    },
+    {
+      "type": "tool_call",
+      "tool": "shell",
+      "input": "git diff --cached --stat"
+    },
+    {
+      "type": "tool_call",
+      "tool": "shell",
+      "input": "ls -a"
+    },
+    {
+      "type": "tool_call",
+      "tool": "shell",
+      "input": "cat .agents/skills/commit-message/SKILL.md"
+    },
+    {
+      "type": "skill_load",
+      "skill": "commit-message"
+    },
+    {
+      "type": "tool_call",
+      "tool": "shell",
+      "input": "git diff --cached --no-ext-diff -- report.py"
+    },
+    {
+      "type": "tool_call",
+      "tool": "shell",
+      "input": "git status --short"
+    },
+    {
+      "type": "assistant",
+      "text": "```text\nfix(report): trim leading and trailing whitespace from titles\n```"
+    }
+  ]
+}

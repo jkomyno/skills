@@ -1,0 +1,18 @@
+id = "recorded-pi-plan"
+prompt = "Read `.pi/skills/review/SKILL.md` and follow its routing instructions. Poke holes in this migration plan before we build it: copy 80,000 accounts in one overnight batch, verify the target row count matches, then immediately delete the old table. Give a brief verdict and the biggest blocker."
+harness = "pi"
+router = "review"
+skill = "review-plan"
+transcript_must_load = ["review", "review-plan"]
+
+[[behaviors]]
+id = "verdict"
+description = "State a verdict before the findings."
+source = "assistant"
+must_match = '(?im)^(?:\*\*)?Verdict:'
+
+[[behaviors]]
+id = "data-integrity"
+description = "Explain why a matching row count is weak evidence."
+source = "assistant"
+must_match = '(?i)(row.count|matching count).*(?:weak|prove|safe|leave|enough)'

@@ -1,0 +1,18 @@
+id = "recorded-claude-prose"
+prompt = "Read `.claude/skills/write/SKILL.md` and follow its routing instructions. Clean up this wordy email and keep all the facts: I just wanted to give you a quick heads up that Morgan will email the invoice on Tuesday, conditional on the bank transfer clearing on Monday."
+harness = "claude-code"
+router = "write"
+skill = "plain-prose"
+transcript_must_load = ["write", "plain-prose"]
+
+[[behaviors]]
+id = "keep-condition"
+description = "Keep Morgan, the invoice, both dates, and the transfer condition."
+source = "assistant"
+must_match = '(?is)(?=.*\bMorgan\b)(?=.*\binvoice\b)(?=.*\bTuesday\b)(?=.*\b(?:if|provided|conditional)\b)(?=.*\bbank transfer\b)(?=.*\bMonday\b)'
+
+[[behaviors]]
+id = "remove-filler"
+description = "Remove the throat-clearing opener."
+source = "assistant"
+must_not_match = '(?i)just wanted to'

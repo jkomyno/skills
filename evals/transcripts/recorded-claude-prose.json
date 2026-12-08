@@ -1,0 +1,31 @@
+{
+  "harness": "claude-code",
+  "events": [
+    {
+      "type": "tool_call",
+      "tool": "Read",
+      "input": ".claude/skills/write/SKILL.md"
+    },
+    {
+      "type": "skill_load",
+      "skill": "write"
+    },
+    {
+      "type": "assistant",
+      "text": "The text is an existing email, so the router sends it to `plain-prose`."
+    },
+    {
+      "type": "tool_call",
+      "tool": "Read",
+      "input": ".claude/skills/plain-prose/SKILL.md"
+    },
+    {
+      "type": "skill_load",
+      "skill": "plain-prose"
+    },
+    {
+      "type": "assistant",
+      "text": "Morgan will email the invoice on Tuesday, provided the bank transfer clears on Monday."
+    }
+  ]
+}

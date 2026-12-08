@@ -503,6 +503,33 @@ def test_cli_min_cases_overrides_the_config(small_corpus, capsys, no_git):
     assert coverage["skills"]["review-diff"] == 0
 
 
+def test_cli_transcripts_report_recorded_outcomes_without_changing_confidence(small_corpus, capsys, no_git):
+    fixture_dir = small_corpus.root / "evals/transcripts"
+    for name, loaded in (("pass", ["review", "review-plan"]), ("fail", ["review"]), ("missing", None)):
+        small_corpus.write(
+            f"evals/cases/{name}.toml",
+            f'id = "{name}"\nprompt = "review my migration plan"\nharness = "codex"\n'
+            'router = "review"\nskill = "review-plan"\ntranscript_must_load = ["review", "review-plan"]\n',
+        )
+        if loaded is not None:
+            small_corpus.write(f"evals/transcripts/{name}.json", json.dumps({
+                "harness": "codex",
+                "events": [{"type": "skill_load", "skill": skill} for skill in loaded],
+            }))
+    assert run_cli(small_corpus, "--json") == 0
+    original = json.loads(capsys.readouterr().out)
+    assert "transcripts" not in original["signals"]
+    assert run_cli(small_corpus, "--json", "--transcripts", str(fixture_dir)) == 0
+    scored = json.loads(capsys.readouterr().out)
+    signal = scored["signals"]["transcripts"]
+    assert signal["by_skill"] == {"review-plan": {"pass": 1, "fail": 1, "skip": 1}}
+    assert signal["cases"] == {"pass": 1, "fail": 1, "skip": 1}
+    assert [(failure["case"], failure["check"]) for failure in signal["failures"]] == [
+        ("fail", "transcript:load:review-plan"),
+    ]
+    assert scored["proposals"] == original["proposals"]
+
+
 def test_cli_apply_unknown_id_exits_one_and_lists_valid_ids(small_corpus, capsys, no_git):
     small_corpus.skill("atomic", "aws-s3")
     assert run_cli(small_corpus, "--apply", "cut:nonexistent", "--yes") == 1
