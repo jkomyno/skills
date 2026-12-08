@@ -400,6 +400,11 @@ class Skill:
         return self._csv("requires-cli")
 
     @property
+    def explicit_only(self) -> bool:
+        """metadata.invocation: explicit keeps a skill hidden even when its CLI is on PATH."""
+        return self.metadata.get("invocation") == "explicit"
+
+    @property
     def origin(self) -> str:
         value = self.metadata.get("origin")
         return value if isinstance(value, str) else ""
@@ -844,6 +849,11 @@ def validate(corpus: Corpus) -> list[Problem]:
             err("orphan", where,
                 "no router routes to this atomic skill, so nothing can discover it; "
                 "add it to a router's metadata.routes or delete it")
+        invocation = metadata.get("invocation")
+        if invocation is not None and invocation != "explicit":
+            err("metadata", where, "metadata.invocation accepts only 'explicit'")
+        if skill.explicit_only and skill.is_router:
+            err("metadata", where, "a router is always visible; metadata.invocation: explicit does not apply")
         if skill.is_niche:
             if not skill.requires_cli:
                 err("requires-cli", where,

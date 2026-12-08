@@ -487,3 +487,18 @@ def test_addenda_for_orders_tier_wide_before_own(builder):
     corpus = builder.load()
     found = skilllib.addenda_for(corpus, corpus.get("worker"), "codex")
     assert [a.text for a in found] == ["Shared note.", "Own note."]
+
+
+def test_invocation_accepts_only_explicit(builder):
+    builder.skill("niche", "loader", metadata={"requires-cli": "loader", "invocation": "sometimes"})
+    assert find(check(builder), "metadata", where="skills/niche/loader")
+
+
+def test_explicit_invocation_does_not_apply_to_a_router(builder):
+    builder.skill("routers", "hub", metadata={"routes": "", "invocation": "explicit"})
+    assert any("router" in p.message for p in find(check(builder), "metadata", where="skills/routers/hub"))
+
+
+def test_explicit_niche_skill_passes(builder):
+    builder.skill("niche", "loader", metadata={"requires-cli": "loader", "invocation": "explicit"})
+    assert find(check(builder), "metadata") == []

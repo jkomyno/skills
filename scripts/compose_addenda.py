@@ -47,7 +47,9 @@ def plan(corpus: Corpus, harness: Harness, with_niche: set[str], which=shutil.wh
         reason = "atomic, hidden"
         if skill.is_niche:
             present = [cli for cli in skill.requires_cli if which(cli)]
-            if present:
+            if present and skill.explicit_only:
+                reason = f"niche, {present[0]} is on PATH, explicit invocation only"
+            elif present:
                 visible, reason = True, f"niche, {present[0]} is on PATH"
             elif skill.name in with_niche:
                 reason = "niche, requested by name, hidden"

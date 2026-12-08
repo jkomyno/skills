@@ -48,6 +48,7 @@ metadata:
 - **Atomic and niche** skills set `disable-model-invocation: true` and ship `agents/openai.yaml` with `policy.allow_implicit_invocation: false`.
 - **Atomic** skills must be listed by at least one router. An unrouted atomic skill fails the lint.
 - **Niche** skills add `metadata.requires-cli: <binary>` and are never listed by a router.
+- `metadata.invocation: explicit` keeps a niche skill hidden even when its CLI is on `PATH`. Use it for loaders and shortcuts that only run when the user names them.
 - The base `SKILL.md` is harness-neutral: no `$ARGUMENTS`, no `${CLAUDE_*}`. Say "the invocation argument".
 - Links stay inside the skill directory. Refer to another skill by name, never by path.
 - Past `max_body_lines` lines, move detail into `references/` and link it.

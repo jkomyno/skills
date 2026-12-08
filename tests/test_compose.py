@@ -433,3 +433,12 @@ def test_compose_does_not_delete_outside_the_output_directory(small, tmp_path):
     (out / compose_addenda.MANIFEST).write_text(json.dumps({"skills": ["../victim"]}), "utf-8")
     compose_into(small, out)
     assert (victim / "keep.txt").exists()
+
+
+def test_plan_keeps_an_explicit_only_niche_skill_hidden_when_its_cli_is_on_path(small_corpus):
+    small_corpus.skill("niche", "loader", metadata={"requires-cli": "loader", "invocation": "explicit"})
+    corpus = small_corpus.load()
+    by_name = placed(compose_addenda.plan(corpus, harness_of(corpus, "claude-code"), set(), which=has_cli))
+    assert not by_name["loader"].visible
+    assert "explicit" in by_name["loader"].reason
+    assert by_name[NICHE].visible
