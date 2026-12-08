@@ -15,3 +15,6 @@ __pycache__/
 .venv/
 .DS_Store
 AGENTS.local.md
+
+# Runtime download of the impeccable CLI binary.
+skills/atomic/impeccable/scripts/bin/
