@@ -135,7 +135,7 @@ def check(corpus: Corpus) -> list[Problem]:
     if not index_path.is_file():
         problems.append(Problem("error", "attribution", ATTRIBUTION_FILE, "top-level policy file is missing"))
     else:
-        current = _read_index(index_path.read_text(encoding="utf-8"))
+        current = read_index(index_path.read_text(encoding="utf-8"))
         if current is None:
             problems.append(Problem("error", "attribution", ATTRIBUTION_FILE,
                                     f"index markers {INDEX_START} / {INDEX_END} not found"))
@@ -161,7 +161,8 @@ def render_index(corpus: Corpus) -> str:
     return "\n".join(["| Skill | Source | Authors | License | Retrieved |", "| --- | --- | --- | --- | --- |", *rows])
 
 
-def _read_index(text: str) -> str | None:
+def read_index(text: str) -> str | None:
+    """Return the contents between the markers, or None for an invalid index."""
     start, end = text.find(INDEX_START), text.find(INDEX_END)
     if start < 0 or end < start:
         return None
@@ -174,7 +175,7 @@ def write_index(corpus: Corpus) -> bool:
     if not path.is_file():
         raise SystemExit(f"{ATTRIBUTION_FILE}: top-level policy file is missing")
     text = path.read_text(encoding="utf-8")
-    current = _read_index(text)
+    current = read_index(text)
     if current is None:
         raise SystemExit(f"{ATTRIBUTION_FILE}: index markers not found")
     start = text.find(INDEX_START) + len(INDEX_START)

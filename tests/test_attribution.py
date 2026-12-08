@@ -82,7 +82,7 @@ def run_cli(root: Path, *argv: str) -> int:
 
 def test_repository_policy_file_has_index_markers():
     text = (REPO / "ATTRIBUTION.md").read_text("utf-8")
-    assert attribution._read_index(text) is not None
+    assert attribution.read_index(text) is not None
 
 
 # --- parse and render ------------------------------------------------------

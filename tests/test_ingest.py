@@ -464,33 +464,15 @@ def test_split_sections_splits_at_headings_up_to_level_three():
     assert "#### Four" in sections[3][1]
 
 
-def test_split_sections_ignores_headings_inside_code_fences():
-    body = f"# Real\n\n{FENCE}bash\n# a comment, not a heading\n## also not\n{FENCE}\n\n## Next\ntext\n"
+@pytest.mark.parametrize("fence", [FENCE, "~~~", FENCE + "`"])
+def test_split_sections_ignores_fenced_examples(fence):
+    body = f"# Real\n\n{fence}bash\n# a comment, not a heading\n## also not\n{fence}\n\n## Next\ntext\n"
     sections = ingest.split_sections(body)
-    assert [heading for heading, _ in sections] == ["# Real", "## Next"]
-    assert "# a comment, not a heading" in sections[0][1]
+    assert sections == [("# Real", ""), ("## Next", "text")]
 
 
 def test_split_sections_of_an_empty_body_is_empty():
     assert ingest.split_sections("  \n") == []
-
-
-def test_novel_sections_returns_only_what_the_target_lacks():
-    output = "## Output\n\nList findings by severity with file and line for every finding you report.\n"
-    target = REVIEW_DIFF_BODY + "\n" + output
-    candidate = REVIEW_DIFF_BODY + "\n" + SECURITY + "\n" + output.replace("file and", "the file and")
-    novel = ingest.novel_sections(candidate, target)
-    assert [heading for heading, _text, _score in novel] == ["## Security checks"]
-    assert novel[0][2] < ingest.NOVELTY_THRESHOLD
-
-
-def test_novel_sections_skips_short_sections_and_empty_targets():
-    assert ingest.novel_sections("# Tiny\n\nToo short.\n", REVIEW_DIFF_BODY) == []
-    assert [h for h, _, _ in ingest.novel_sections(SECURITY, "")] == ["## Security checks"]
-
-
-def test_novel_sections_is_empty_for_identical_bodies():
-    assert ingest.novel_sections(REVIEW_DIFF_BODY + "\n" + SECURITY, REVIEW_DIFF_BODY + "\n" + SECURITY) == []
 
 
 # --- stage -----------------------------------------------------------------
@@ -637,24 +619,25 @@ def test_unlicensed_source_outranks_an_overlap_warning(repo, tmp_path):
 # --- condense --------------------------------------------------------------
 
 
-def test_condense_writes_a_patch_that_applies_cleanly_and_touches_nothing(git_repo, tmp_path):
+def test_condense_proposes_uncovered_ideas_and_preserves_the_original(git_repo, tmp_path):
+    git_repo.skill("atomic", "review-plan", body="# Review a plan\n\n" + PERFORMANCE)
     before = tree(git_repo.root)
-    stage_dir = stage_new(git_repo, condense_source(tmp_path), condense=True, into="review-diff")
-    patch = stage_dir / "condense.patch"
-    assert patch.is_file()
-    text = patch.read_text("utf-8")
-    assert "--- a/skills/atomic/review-diff/SKILL.md" in text and "+++ b/skills/atomic/review-diff/SKILL.md" in text
-    assert "+## Security checks" in text
-    assert "-  origin: original" in text and "+  origin: adapted" in text
-    check = subprocess.run(["git", "apply", "--check", str(patch)], cwd=git_repo.root, capture_output=True, text=True)
-    assert check.returncode == 0, check.stderr
+    source = condense_source(tmp_path, extra=SECURITY + "\n" + PERFORMANCE
+                             + "\n## Grading\n\nShuffle the responses before blind grading to reduce order bias.\n")
+    stage_dir = stage_new(git_repo, source, condense=True, into="review-diff")
+    target = git_repo.root / "skills/atomic/review-diff/SKILL.md"
+    assert (stage_dir / "target" / "SKILL.md").read_bytes() == target.read_bytes()
+    assert (stage_dir / "upstream" / "SKILL.md").read_bytes() == (source / "SKILL.md").read_bytes()
+    assert not (stage_dir / "condense.patch").exists()
     assert tree(git_repo.root) == before
 
     info = json.loads((stage_dir / "stage.json").read_text("utf-8"))
     assert (info["mode"], info["target"]) == ("condense", "review-diff")
     proposal = (stage_dir / "PROPOSAL.md").read_text("utf-8")
-    assert "Review the patch" in proposal and "Security checks" in proposal
-    assert "does not apply cleanly" not in proposal
+    assert "Suggested additions to `review-diff`" in proposal
+    assert "Security checks" in proposal and "secrets committed" in proposal
+    assert "Performance checks" not in proposal
+    assert "Shuffle the responses" in proposal
 
 
 def test_condense_picks_the_closest_non_router_skill_by_default(git_repo, tmp_path):
@@ -662,12 +645,12 @@ def test_condense_picks_the_closest_non_router_skill_by_default(git_repo, tmp_pa
     assert json.loads((stage_dir / "stage.json").read_text("utf-8"))["target"] == "review-diff"
 
 
-def test_condense_with_nothing_novel_writes_no_patch_and_says_reject(git_repo, tmp_path):
+def test_condense_with_nothing_novel_writes_no_draft_and_says_reject(git_repo, tmp_path):
     source = upstream(tmp_path, "diff-copy", body=REVIEW_DIFF_BODY)
     stage_dir = stage_new(git_repo, source, condense=True, into="review-diff")
-    assert not (stage_dir / "condense.patch").exists()
+    assert not (stage_dir / "target").exists()
     proposal = (stage_dir / "PROPOSAL.md").read_text("utf-8")
-    assert "**Reject.**" in proposal and "No patch was written" in proposal
+    assert "**Reject.**" in proposal and "No target draft was written" in proposal
 
 
 def test_condense_into_an_unknown_skill_stops(git_repo, tmp_path):
@@ -681,16 +664,12 @@ def test_condense_may_reuse_the_name_of_its_target(git_repo, tmp_path):
                       body=REVIEW_DIFF_BODY + "\n" + SECURITY)
     stage_dir = stage_new(git_repo, source, condense=True, into="review-diff")
     assert stage_dir.name == "review-diff"
-    assert (stage_dir / "condense.patch").is_file()
+    assert (stage_dir / "target" / "SKILL.md").is_file()
 
 
-def test_condense_patch_that_no_longer_applies_is_called_out(git_repo, tmp_path):
-    target = git_repo.root / "skills" / "atomic" / "review-diff" / "SKILL.md"
-    original = target.read_text("utf-8")
-    stage_dir = stage_new(git_repo, condense_source(tmp_path), condense=True, into="review-diff")
-    target.write_text(original.replace("origin: original", "origin: adapted"), "utf-8")
-    assert subprocess.run(["git", "apply", "--check", str(stage_dir / "condense.patch")], cwd=git_repo.root,
-                          capture_output=True).returncode != 0
+def edit_draft(stage_dir: Path, addition: str = "\nReport exposed credentials without quoting their values.\n") -> None:
+    draft = stage_dir / "target" / "SKILL.md"
+    draft.write_text(draft.read_text("utf-8") + addition, "utf-8")
 
 
 # --- accept ----------------------------------------------------------------
@@ -799,16 +778,18 @@ def test_accept_of_something_never_staged_stops(repo):
     assert "nothing staged under the name 'ghost'" in str(stopped.value)
 
 
-def test_accept_condense_applies_the_patch_and_records_the_source(git_repo, tmp_path, capsys):
+def test_accept_condense_installs_the_reviewed_edit_and_records_the_source(git_repo, tmp_path, capsys):
     stage_dir = stage_new(git_repo, condense_source(tmp_path), condense=True, into="review-diff")
     fill_attribution(stage_dir)
+    edit_draft(stage_dir)
     other_skills = without(tree(git_repo.root / "skills"), "atomic/review-diff/")
     assert accepted(git_repo, "code-review-pro", yes=True) == 0
     assert "patched skills/atomic/review-diff/SKILL.md" in capsys.readouterr().out
 
     target = git_repo.root / "skills" / "atomic" / "review-diff"
     text = (target / "SKILL.md").read_text("utf-8")
-    assert "## Security checks" in text and "Proposed: material from code-review-pro" in text
+    assert "Report exposed credentials without quoting their values." in text
+    assert "## Security checks" not in text
     corpus = git_repo.load()
     assert corpus.get("review-diff").origin == "adapted"
     entries = attribution.parse_entries((target / "ATTRIBUTION.md").read_text("utf-8"))
@@ -826,7 +807,9 @@ def test_accept_condense_applies_the_patch_and_records_the_source(git_repo, tmp_
 
 def test_second_condense_appends_an_entry_without_repeating_the_notice(git_repo, tmp_path):
     for name, extra in (("code-review-pro", SECURITY), ("code-review-perf", PERFORMANCE)):
-        fill_attribution(stage_new(git_repo, condense_source(tmp_path, name, extra), condense=True, into="review-diff"))
+        stage_dir = stage_new(git_repo, condense_source(tmp_path, name, extra), condense=True, into="review-diff")
+        edit_draft(stage_dir, "\n" + extra.splitlines()[0] + "\n\nAdd one reviewed finding.\n")
+        fill_attribution(stage_dir)
         assert accepted(git_repo, name, yes=True) == 0
     target = git_repo.root / "skills" / "atomic" / "review-diff"
     entries = attribution.parse_entries((target / "ATTRIBUTION.md").read_text("utf-8"))
@@ -837,32 +820,56 @@ def test_second_condense_appends_an_entry_without_repeating_the_notice(git_repo,
     assert attribution.check(git_repo.load()) == []
 
 
-def test_accept_condense_refuses_when_the_patch_no_longer_applies(git_repo, tmp_path, capsys):
+def test_accept_condense_refuses_a_stale_draft(git_repo, tmp_path, capsys):
     stage_dir = stage_new(git_repo, condense_source(tmp_path), condense=True, into="review-diff")
     fill_attribution(stage_dir)
+    edit_draft(stage_dir)
     target = git_repo.root / "skills" / "atomic" / "review-diff" / "SKILL.md"
     target.write_text(target.read_text("utf-8").replace("Read every hunk.", "Read all hunks."), "utf-8")
     before = tree(git_repo.root)
     assert accepted(git_repo, "code-review-pro", yes=True) == 1
-    assert "patch no longer applies" in capsys.readouterr().err
+    assert "target changed since staging" in capsys.readouterr().err
     assert tree(git_repo.root) == before
     assert stage_dir.is_dir()
 
 
 def test_accept_condense_without_yes_leaves_the_target_alone(git_repo, tmp_path, monkeypatch):
-    fill_attribution(stage_new(git_repo, condense_source(tmp_path), condense=True, into="review-diff"))
+    stage_dir = stage_new(git_repo, condense_source(tmp_path), condense=True, into="review-diff")
+    fill_attribution(stage_dir)
+    edit_draft(stage_dir)
     terminal(monkeypatch, tty=False)
     before = tree(git_repo.root)
     assert accepted(git_repo, "code-review-pro") == 1
     assert tree(git_repo.root) == before
 
 
-def test_accept_condense_without_a_patch_is_blocked(git_repo, tmp_path, capsys):
+def test_accept_condense_without_a_draft_is_blocked(git_repo, tmp_path, capsys):
     stage_dir = stage_new(git_repo, upstream(tmp_path, "diff-copy", body=REVIEW_DIFF_BODY), condense=True,
                           into="review-diff")
     fill_attribution(stage_dir)
     assert accepted(git_repo, "diff-copy", yes=True) == 1
-    assert "no condense patch was staged" in capsys.readouterr().err
+    assert "no target draft was staged" in capsys.readouterr().err
+
+
+def test_accept_condense_requires_an_edited_draft(git_repo, tmp_path, capsys):
+    stage_dir = stage_new(git_repo, condense_source(tmp_path), condense=True, into="review-diff")
+    fill_attribution(stage_dir)
+    before = tree(git_repo.root)
+    assert accepted(git_repo, "code-review-pro", yes=True) == 1
+    assert "reviewed additions" in capsys.readouterr().err
+    assert tree(git_repo.root) == before
+
+
+def test_accept_condense_checks_attribution_index_before_editing(git_repo, tmp_path, capsys):
+    stage_dir = stage_new(git_repo, condense_source(tmp_path), condense=True, into="review-diff")
+    fill_attribution(stage_dir)
+    edit_draft(stage_dir)
+    index = git_repo.root / "ATTRIBUTION.md"
+    index.write_text(index.read_text("utf-8").replace(attribution.INDEX_END, ""), "utf-8")
+    before = tree(git_repo.root)
+    assert accepted(git_repo, "code-review-pro", yes=True) == 1
+    assert "index markers" in capsys.readouterr().err
+    assert tree(git_repo.root) == before
 
 
 def test_as_new_overrides_condense(git_repo, tmp_path):

@@ -15,13 +15,13 @@ Nothing enters `skills/` until a person has read it. The tooling stages; you rev
 ## Steps
 
 1. Find the upstream license before anything else. If the source has no license, or the terms are unclear, stop. Do not copy it. Offer to write an original skill with `author-skill` from the user's own description of the job.
-2. Stage it: `python3 scripts/skills_cli.py add <url-or-path>`. Add `--niche` if the skill only matters with one CLI installed, `--name N` to rename it, and `--condense` to also produce a `condense.patch` that folds its new material into the closest existing skill. This writes `staging/<name>/` and never touches `skills/`.
-3. Read `staging/<name>/PROPOSAL.md`. It says which existing skills overlap and which tier fits. Then read the staged skill itself, every line.
-4. Decide, in this order of preference: extend an existing skill, condense and add, add as is, reject. A third-party skill that duplicates one you have is a reject.
-5. Open `staging/<name>/skill/ATTRIBUTION.md` and fill in "What was adapted": the concrete edits you made or are accepting, such as sections removed, description rewritten, paths changed. Keep the source URL and the upstream license notice.
-6. List what is waiting with `python3 scripts/skills_cli.py staged`.
-7. Accept with `python3 scripts/skills_cli.py accept <name>`, which asks for confirmation, or drop it with `python3 scripts/skills_cli.py reject <name>`. Pass `--yes` only when the user said to accept without asking.
-8. After accepting, add the skill to a router, add trigger evals as `author-skill` describes, and run `python3 scripts/skills_cli.py attribution --check`, then lint and eval.
+2. Stage the source with `python3 scripts/skills_cli.py add <url-or-path>`. Use `--niche` for a CLI-specific skill, `--name N` to rename it, or `--condense` to propose additions to an existing skill. Use `--into NAME` to choose the target.
+3. Read `staging/<name>/PROPOSAL.md` and the upstream material. Check whether ideas overlap in meaning, including paraphrases the lexical scan may miss.
+4. For condensation, rewrite ideas that fit in the body of the staged `target/SKILL.md` and review the diff against the target. For a new skill, edit the staged `skill/SKILL.md`. Reject a duplicate.
+5. In staged `skill/ATTRIBUTION.md`, record the concrete changes under "What was adapted". Keep the source URL and upstream license notice.
+6. Run `python3 scripts/skills_cli.py staged` to see pending proposals.
+7. Confirm with `python3 scripts/skills_cli.py accept <name>` or discard with `python3 scripts/skills_cli.py reject <name>`. Pass `--yes` only when the user asked to accept without prompting.
+8. Route a new atomic skill. Add trigger evals as `author-skill` describes, then run `attribution --check`, `lint`, and `eval`.
 
 ## Rules
 
@@ -33,7 +33,7 @@ Nothing enters `skills/` until a person has read it. The tooling stages; you rev
 
 - `ATTRIBUTION.md` names the source, the license, and what was adapted.
 - Attribution check, lint, and eval pass.
-- The skill is routed and has trigger cases.
+- The skill has trigger cases, and a router names it if it is atomic.
 
 ## Stop when
 

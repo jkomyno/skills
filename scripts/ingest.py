@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
-import difflib
+import hashlib
 import json
 import os
 import re
@@ -19,22 +19,28 @@ import sys
 import tempfile
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import attribution
+import audit_overlap
 import skilllib
 from skilllib import ATTRIBUTION_FILE, OPENAI_YAML, SKILL_FILE, Corpus, Skill
+from terms import tokenize
 
 STAGING = "staging"
 STAGE_FILE = "stage.json"
 PROPOSAL_FILE = "PROPOSAL.md"
-PATCH_FILE = "condense.patch"
+PATCH_FILE = "condense.patch"  # stages created before editable target drafts
+TARGET_DRAFT = Path("target") / SKILL_FILE
 MAX_FILES = 200
 MAX_BYTES = 5 * 1024 * 1024
 MAX_RAW_BYTES = 1024 * 1024
-NOVELTY_THRESHOLD = 0.35  # a section less similar than this to every target section is new material
-MIN_SECTION_TOKENS = 12
+NOVELTY_THRESHOLD = 0.35
+MIN_IDEA_TOKENS = 7
+IDEA_LIMIT = 8
+_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+_LIST_ITEM = re.compile(r"(?m)^[ \t]*(?:[-+*]|[0-9]+[.)])[ \t]+")
 ADAPTED_TODO = "- TODO: say what was kept, what was changed, and what was dropped."
 
 _GITHUB_RE = re.compile(
@@ -256,58 +262,69 @@ def _openai_yaml(name: str, description: str) -> str:
 
 
 def split_sections(body: str) -> list[tuple[str, str]]:
-    """Split a markdown body into (heading line, full section text) at level 1-3 headings."""
+    """Split a Markdown body into level 1–3 sections and omit fenced examples."""
     sections: list[tuple[str, list[str]]] = [("", [])]
-    fenced = False
-    for line in body.strip().split("\n"):
-        if line.lstrip().startswith(chr(96) * 3):
-            fenced = not fenced
-        if not fenced and re.match(r"#{1,3} ", line):
-            sections.append((line, [line]))
+    fence = ""
+    for line in body.splitlines():
+        marker = _FENCE.match(line)
+        if fence:
+            if marker and marker[1].startswith(fence) and not marker[2].strip():
+                fence = ""
+            continue
+        if marker:
+            fence = marker[1]
+            sections[-1][1].append("")
+        elif re.match(r"#{1,3} ", line):
+            sections.append((line, []))
         else:
             sections[-1][1].append(line)
-    return [(heading, "\n".join(lines).strip()) for heading, lines in sections if "\n".join(lines).strip()]
+    prose = [(heading, "\n".join(lines).strip()) for heading, lines in sections]
+    return [(heading, text) for heading, text in prose if heading or text]
 
 
-def novel_sections(candidate_body: str, target_body: str) -> list[tuple[str, str, float]]:
-    """Candidate sections with no close counterpart in the target.
+def _ideas(body: str) -> list[tuple[str, str]]:
+    ideas = []
+    for heading, text in split_sections(body):
+        text = _LIST_ITEM.sub("\n\n", text)
+        for paragraph in re.split(r"\n[ \t]*\n", text):
+            idea = " ".join(paragraph.split())
+            if idea and not idea.startswith(("<!--", "|", "#")):
+                ideas.append((heading.lstrip("# ") or "Opening text", idea))
+    return ideas
 
-    Returns (heading, text, highest similarity to any target section).
-    """
-    import audit_overlap
 
-    candidate = split_sections(candidate_body)
-    target = split_sections(target_body)
-    docs = {f"c{i}": text for i, (_, text) in enumerate(candidate)}
-    docs.update({f"t{i}": text for i, (_, text) in enumerate(target)})
-    vectors = audit_overlap.tfidf_vectors(docs)
-    novel = []
-    for i, (heading, text) in enumerate(candidate):
-        if len(audit_overlap.tokenize(text)) < MIN_SECTION_TOKENS:
+@dataclass(frozen=True)
+class Addition:
+    heading: str
+    text: str
+    closest_skill: str
+    similarity: float
+
+
+def propose_additions(candidate: Skill, coverage: list[Skill], target: Skill) -> list[Addition]:
+    """Find uncovered ideas with the overlap audit's shared TF-IDF model."""
+    incoming = _ideas(candidate.body)
+    references = [(skill.name, text) for skill in coverage for _, text in _ideas(skill.body)]
+    vectors = audit_overlap.tfidf_vectors({
+        **{f"in:{i}": text for i, (_, text) in enumerate(incoming)},
+        **{f"ref:{i}": text for i, (_, text) in enumerate(references)},
+        "target": f"{target.name} {target.description} {target.body}",
+        **{f"topic:{i}": f"{heading} {text}" for i, (heading, text) in enumerate(incoming)},
+    })
+    ranked = []
+    for i, (heading, text) in enumerate(incoming):
+        if len(tokenize(text)) < MIN_IDEA_TOKENS:
             continue
-        closest = max((audit_overlap.cosine(vectors[f"c{i}"], vectors[f"t{j}"]) for j in range(len(target))),
-                      default=0.0)
+        vector = vectors[f"in:{i}"]
+        closest, skill = max(
+            ((audit_overlap.cosine(vector, vectors[f"ref:{j}"]), name)
+             for j, (name, _) in enumerate(references)),
+            default=(0.0, ""),
+        )
         if closest < NOVELTY_THRESHOLD:
-            novel.append((heading, text, round(closest, 4)))
-    return novel
-
-
-def build_patch(target: Skill, novel: list[tuple[str, str, float]], source: str, upstream_name: str) -> str:
-    """Unified diff that appends the novel sections to the target and marks it adapted."""
-    path = target.path / SKILL_FILE
-    old = path.read_text(encoding="utf-8")
-    if not old.endswith("\n"):
-        raise SystemExit(f"{target.rel}/{SKILL_FILE} does not end with a newline; fix that first")
-    raw, _ = skilllib.split_frontmatter(old)
-    flipped = re.sub(r"^([ \t]+origin:[ \t]*)original[ \t]*$", r"\1adapted", raw, count=1, flags=re.M)
-    new = old.replace(raw, flipped, 1).rstrip("\n") + "\n"
-    new += (f"\n<!-- Proposed: material from {upstream_name} ({source}). "
-            "Rewrite it to fit this skill before committing. -->\n")
-    for _heading, text, _score in novel:
-        new += f"\n{text}\n"
-    rel = f"{target.rel}/{SKILL_FILE}"
-    return "".join(difflib.unified_diff(old.splitlines(keepends=True), new.splitlines(keepends=True),
-                                        fromfile=f"a/{rel}", tofile=f"b/{rel}"))
+            affinity = audit_overlap.cosine(vectors[f"topic:{i}"], vectors["target"])
+            ranked.append((affinity, Addition(heading, text, skill, closest)))
+    return [idea for _, idea in sorted(ranked, key=lambda row: -row[0])]
 
 
 def candidate_problems(corpus: Corpus, candidate: Skill) -> list[skilllib.Problem]:
@@ -331,8 +348,12 @@ def stage(corpus: Corpus, source: str, *, name: str | None = None, niche: bool =
 
     A run that fails part-way removes what it wrote, so a retry is not blocked.
     """
-    if into and corpus.get(into) is None:
-        raise SystemExit(f"--into: no skill named {into!r}")
+    if into:
+        target = corpus.get(into)
+        if target is None:
+            raise SystemExit(f"--into: no skill named {into!r}")
+        if target.is_router:
+            raise SystemExit("--into: choose an atomic or niche skill")
     created: list[Path] = []
     try:
         return _stage(corpus, source, created, name=name, niche=niche, requires_cli=requires_cli,
@@ -346,8 +367,6 @@ def stage(corpus: Corpus, source: str, *, name: str | None = None, niche: bool =
 def _stage(corpus: Corpus, source: str, created: list[Path], *, name: str | None, niche: bool,
            requires_cli: str | None, condense: bool, into: str | None, force: bool,
            today: datetime.date | None) -> Path:
-    import audit_overlap
-
     tier = "niche" if niche else "atomic"
     with tempfile.TemporaryDirectory() as tmp:
         fetched = fetch(source, Path(tmp))
@@ -364,6 +383,8 @@ def _stage(corpus: Corpus, source: str, created: list[Path], *, name: str | None
         created.append(stage_dir)
         skill_dir = stage_dir / "skill"
         files = copy_tree(fetched.directory, skill_dir)
+        if condense:
+            shutil.copytree(skill_dir, stage_dir / "upstream")
         upstream_addenda = skill_dir / skilllib.ADDENDA_DIR
         if upstream_addenda.is_dir():  # upstream files there are not harness addenda in this corpus's sense
             shutil.rmtree(upstream_addenda)
@@ -387,32 +408,39 @@ def _stage(corpus: Corpus, source: str, created: list[Path], *, name: str | None
     pairs = audit_overlap.compare(candidate, existing, corpus.config)
     problems = candidate_problems(corpus, candidate)
 
-    mode, target_name, novel, patch_ok = "new", None, [], None
+    info = {
+        "name": name, "tier": tier, "mode": "condense" if condense else "new", "target": None,
+        "source": fetched.source, "commit": fetched.commit, "license": facts["license"],
+        "upstream_name": facts["upstream_name"], "staged": (today or datetime.date.today()).isoformat(),
+    }
+    additions = []
     if condense:
-        mode = "condense"
-        # A candidate that shares a name with an existing skill is a version of that skill.
-        target_name = into or (name if corpus.get(name) else None) or next((p.a if p.b == name else p.b for p in pairs
-                                    if not corpus.get(p.a if p.b == name else p.b).is_router), None)
+        targets = {skill.name for skill in corpus.by_tier(tier)}
+        pair = next((p for p in pairs if _peer(p, name) in targets), None)
+        target_name = into or (name if name in targets else None) or (_peer(pair, name) if pair else None)
         target = corpus.get(target_name) if target_name else None
         if target is None:
-            raise SystemExit(f"--condense: no skill named {target_name!r} to condense into"
-                             if target_name else "--condense: the corpus has no skill to condense into")
-        novel = novel_sections(candidate.body, target.body)
-        if novel:
-            patch = build_patch(target, novel, fetched.source, facts["upstream_name"])
-            (stage_dir / PATCH_FILE).write_text(patch, encoding="utf-8")
-            patch_ok = subprocess.run(["git", "apply", "--check", str(stage_dir / PATCH_FILE)], cwd=corpus.root,
-                                      capture_output=True).returncode == 0
+            raise SystemExit(f"--condense: no {tier} skill to update; use --into to select a target")
+        coverage = corpus.by_tier("atomic")
+        if target.is_niche:
+            coverage.append(target)
+        additions = propose_additions(candidate, coverage, target)
+        info.update(target=target.name, target_sha256=None)
+        if additions:
+            baseline = (target.path / SKILL_FILE).read_bytes()
+            draft = stage_dir / TARGET_DRAFT
+            draft.parent.mkdir()
+            draft.write_bytes(baseline)
+            info["target_sha256"] = hashlib.sha256(baseline).hexdigest()
 
-    info = {
-        "name": name, "tier": tier, "mode": mode, "target": target_name, "source": fetched.source,
-        "commit": fetched.commit, "license": facts["license"], "upstream_name": facts["upstream_name"],
-        "staged": (today or datetime.date.today()).isoformat(),
-    }
     (stage_dir / STAGE_FILE).write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
     (stage_dir / PROPOSAL_FILE).write_text(
-        render_proposal(corpus, info, facts, files, pairs, problems, novel, patch_ok), encoding="utf-8")
+        render_proposal(corpus, info, facts, files, pairs, problems, additions), encoding="utf-8")
     return stage_dir
+
+
+def _peer(pair: audit_overlap.Pair, name: str) -> str:
+    return pair.a if pair.b == name else pair.b
 
 
 def recommend(corpus: Corpus, name: str, pairs: list, license_id: str) -> str:
@@ -423,8 +451,10 @@ def recommend(corpus: Corpus, name: str, pairs: list, license_id: str) -> str:
     body_bar = corpus.config.get("audit", "body_threshold")
     trigger_bar = corpus.config.get("audit", "trigger_threshold")
     for pair in pairs:
-        other = pair.a if pair.b == name else pair.b
+        other = _peer(pair, name)
         if pair.body >= body_bar:
+            if corpus.get(other).is_router:
+                return f"**Review the overlap.** The body repeats router `{other}` ({pair.body:.2f})."
             return (f"**Condense or reject.** It says much the same as `{other}` (body {pair.body:.2f}). "
                     f"Stage it again with `--condense --into {other}`, or reject it.")
         if pair.trigger >= trigger_bar and not corpus.get(other).is_router:
@@ -434,7 +464,7 @@ def recommend(corpus: Corpus, name: str, pairs: list, license_id: str) -> str:
 
 
 def render_proposal(corpus: Corpus, info: dict, facts: dict, files: list[str], pairs: list,
-                    problems: list, novel: list, patch_ok: bool | None) -> str:
+                    problems: list, additions: list[Addition]) -> str:
     name = info["name"]
     lines = [
         f"# Proposal: {name}", "",
@@ -445,11 +475,14 @@ def render_proposal(corpus: Corpus, info: dict, facts: dict, files: list[str], p
         f"- Staged as: {info['tier']}" + (f", condense into `{info['target']}`" if info["mode"] == "condense" else ""),
         "", "## Recommendation", "",
     ]
-    if info["mode"] == "condense" and novel:
-        lines.append(f"**Review the patch.** `{PATCH_FILE}` appends {len(novel)} section(s) that `{info['target']}` "
-                     "does not cover. It is a proposal, not an edit: nothing has been applied.")
-    elif info["mode"] == "condense":
-        lines.append(f"**Reject.** Nothing in this skill is new relative to `{info['target']}`. No patch was written.")
+    if info["mode"] == "condense":
+        if facts["license"] == "UNKNOWN":
+            lines.append("**Confirm the upstream license before accepting.**")
+        if additions:
+            lines.append(f"**Review suggested additions to `{info['target']}`.** "
+                         f"Work the ideas that fit into `{TARGET_DRAFT}`.")
+        else:
+            lines.append("**Reject.** The overlap scan found no uncovered prose ideas. No target draft was written.")
     else:
         lines.append(recommend(corpus, name, pairs, facts["license"]))
 
@@ -457,7 +490,7 @@ def render_proposal(corpus: Corpus, info: dict, facts: dict, files: list[str], p
     if pairs:
         lines += ["| Skill | Tier | Trigger | Body | Shared terms |", "| --- | --- | --- | --- | --- |"]
         for pair in pairs[:5]:
-            other = pair.a if pair.b == name else pair.b
+            other = _peer(pair, name)
             lines.append(f"| `{other}` | {corpus.get(other).tier} | {pair.trigger:.2f} | {pair.body:.2f} "
                          f"| {', '.join(pair.shared_terms)} |")
         lines += ["", f"Thresholds: trigger {corpus.config.get('audit', 'trigger_threshold')}, "
@@ -465,16 +498,26 @@ def render_proposal(corpus: Corpus, info: dict, facts: dict, files: list[str], p
     else:
         lines.append("The corpus is empty; nothing to compare against.")
 
-    if info["mode"] == "condense" and novel:
-        lines += ["", "## Condense patch", "",
-                  "| Section | Closest match in target |", "| --- | --- |",
-                  *(f"| {heading.lstrip('# ') or '(opening text)'} | {score:.2f} |" for heading, _t, score in novel),
-                  "", "The patch appends the upstream text verbatim and flips `metadata.origin` to `adapted`. "
-                  "After accepting, rewrite the appended text to fit the skill, in the same commit.",
-                  "" if patch_ok else "\n**The patch does not apply cleanly to the working tree.** "
-                                      "Stage again after committing or stashing changes to the target."]
+    if additions:
+        target_name = info["target"]
+        match = next((p for p in pairs if _peer(p, name) == target_name), None)
+        evidence = (f"Trigger overlap {match.trigger:.2f} and body overlap {match.body:.2f} with the source."
+                    if match else "The upstream and target have the same name.")
+        lines += ["", f"## Suggested additions to `{target_name}`", "", evidence,
+                  f"Review these source excerpts against the target's scope. Their closest existing match "
+                  f"falls below {NOVELTY_THRESHOLD:.2f}. Order reflects lexical similarity to the target.", ""]
+        by_section: dict[str, Addition] = {}
+        for idea in additions:
+            by_section.setdefault(idea.heading, idea)
+        for idea in list(by_section.values())[:IDEA_LIMIT]:
+            excerpt = idea.text if len(idea.text) <= 280 else idea.text[:277].rsplit(" ", 1)[0] + "…"
+            closest = f"`{idea.closest_skill}` ({idea.similarity:.2f})" if idea.similarity else "no shared terms"
+            lines.append(f"- From **{idea.heading}**. Consider incorporating: {excerpt} Closest match: {closest}.")
+        if more := list(by_section)[IDEA_LIMIT:]:
+            lines += ["", f"Other sections with potentially new ideas in `upstream/{SKILL_FILE}`.", "",
+                      *(f"- {heading}" for heading in more)]
 
-    lines += ["", "## Lint", ""]
+    lines += ["", "## Lint for the staged upstream skill", ""]
     lines += [f"- {p.level}[{p.code}]: {p.message}" for p in problems] or ["No findings."]
     if facts["dropped_keys"]:
         lines += ["", f"Dropped upstream frontmatter keys: {', '.join(facts['dropped_keys'])}."]
@@ -482,7 +525,7 @@ def render_proposal(corpus: Corpus, info: dict, facts: dict, files: list[str], p
     risky = [f for f in files if f.startswith("scripts/") or f.endswith((".sh", ".py", ".js", ".ts", ".rb"))]
     if risky:
         lines += ["", "## Executable content", "",
-                  "This skill ships code. Read it before accepting; agents will be told to run it.", "",
+                  "The upstream skill includes executable files. Inspect any code you intend to keep.", "",
                   *(f"- `skill/{f}`" for f in risky)]
 
     lines += [
@@ -490,8 +533,14 @@ def render_proposal(corpus: Corpus, info: dict, facts: dict, files: list[str], p
         f"- [ ] Read `skill/{SKILL_FILE}` in full.",
         f"- [ ] Replace the TODO in `skill/{ATTRIBUTION_FILE}` under \"What was adapted\".",
         "- [ ] Confirm the license above is right and allows adaptation.",
-        "- [ ] Fix every lint finding listed above, in the staged copy.",
     ]
+    if additions:
+        lines += [f"- [ ] Read `upstream/{SKILL_FILE}` for context and rewrite the selected ideas in `{TARGET_DRAFT}`.",
+                  f"- [ ] Review the body changes with `git diff --no-index "
+                  f"skills/{corpus.get(info['target']).tier}/{info['target']}/{SKILL_FILE} "
+                  f"staging/{name}/{TARGET_DRAFT}`."]
+    if info["mode"] == "new":
+        lines.append("- [ ] Fix the staged skill's lint findings.")
     if info["mode"] == "new" and info["tier"] == "atomic":
         lines.append("- [ ] Decide which router will list it; an atomic skill no router names fails the lint.")
     lines += [
@@ -528,6 +577,30 @@ def confirm(question: str, yes: bool) -> bool:
     return input(f"{question} [y/N] ").strip().lower() in ("y", "yes")
 
 
+def _reviewed_edit(corpus: Corpus, target: Skill, stage_dir: Path, baseline: str | None) -> str:
+    draft = stage_dir / TARGET_DRAFT
+    if baseline is None or not draft.is_file():
+        raise ValueError("no target draft was staged; reject, or accept with --as-new")
+    current = (target.path / SKILL_FILE).read_bytes()
+    if hashlib.sha256(current).hexdigest() != baseline:
+        raise ValueError("target changed since staging; restage against the current target")
+    original = skilllib.split_frontmatter(current.decode("utf-8"))
+    raw, body = skilllib.split_frontmatter(draft.read_text(encoding="utf-8"))
+    if raw != original[0]:
+        raise ValueError(f"edit only the body of {TARGET_DRAFT}; accept records the adaptation in frontmatter")
+    if body.strip() == original[1].strip():
+        raise ValueError(f"add the reviewed additions to {TARGET_DRAFT} before accepting")
+
+    frontmatter = {**target.frontmatter, "metadata": {**target.metadata, "origin": "adapted"}}
+    updated = replace(target, frontmatter=frontmatter, body=body)
+    trial = replace(corpus, skills=[updated if skill.name == target.name else skill for skill in corpus.skills])
+    if errors := [p for p in skilllib.errors(skilllib.validate(trial)) if p.where == target.rel]:
+        raise ValueError(skilllib.format_problems(errors))
+    new_raw = raw if target.origin == "adapted" else skilllib.dump_frontmatter(frontmatter)
+    body = body.rstrip("\n")
+    return f"---\n{new_raw}\n---\n\n{body}\n"
+
+
 def accept(corpus: Corpus, name: str, *, yes: bool = False, as_new: bool = False) -> int:
     """Apply a staged proposal after confirmation. Returns a process exit code."""
     root = corpus.root
@@ -539,13 +612,15 @@ def accept(corpus: Corpus, name: str, *, yes: bool = False, as_new: bool = False
     if not entries:
         blockers.append(f"{ATTRIBUTION_FILE}: no attribution entry")
     index = root / ATTRIBUTION_FILE
-    if not index.is_file() or attribution.INDEX_START not in index.read_text(encoding="utf-8"):
+    if not index.is_file() or attribution.read_index(index.read_text(encoding="utf-8")) is None:
         blockers.append(f"top-level {ATTRIBUTION_FILE} is missing or has no index markers")
     notice = {n.lower() for n in corpus.config.get("attribution", "notice_licenses")}
     has_notice = (skill_dir / attribution.LICENSE_UPSTREAM).is_file()
     if any(e.license.lower() in notice for e in entries) and not has_notice:
         blockers.append(f"{attribution.LICENSE_UPSTREAM}: the license requires its notice; add the upstream text")
 
+    target, edited = None, None
+    patch = stage_dir / PATCH_FILE
     if mode == "new":
         dest = root / "skills" / info["tier"] / name
         if dest.exists():
@@ -557,11 +632,15 @@ def accept(corpus: Corpus, name: str, *, yes: bool = False, as_new: bool = False
             blockers.append(f"{SKILL_FILE}: {exc}")
     else:
         target = corpus.get(info["target"])
-        patch = stage_dir / PATCH_FILE
         if target is None:
             blockers.append(f"target skill {info['target']!r} no longer exists")
-        if not patch.is_file():
-            blockers.append("no condense patch was staged (nothing novel); reject, or accept with --as-new")
+        elif "target_sha256" in info:
+            try:
+                edited = _reviewed_edit(corpus, target, stage_dir, info["target_sha256"])
+            except (OSError, ValueError) as exc:
+                blockers.append(str(exc))
+        elif not patch.is_file():
+            blockers.append("no condense patch was staged; reject, or accept with --as-new")
     if blockers:
         print("cannot accept yet:\n" + "\n".join(f"  - {b}" for b in blockers), file=sys.stderr)
         return 1
@@ -575,17 +654,24 @@ def accept(corpus: Corpus, name: str, *, yes: bool = False, as_new: bool = False
         if info["tier"] == "atomic":
             follow_up.insert(0, "list it in a router (metadata.routes and the body)")
     else:
-        added = sum(1 for ln in patch.read_text(encoding="utf-8").splitlines()
-                    if ln.startswith("+") and not ln.startswith("+++"))
-        if not confirm(f"Apply {PATCH_FILE} to {target.rel}/{SKILL_FILE} (+{added} lines)?", yes):
-            return 1
-        applied = subprocess.run(["git", "apply", str(patch)], cwd=root, capture_output=True, text=True)
-        if applied.returncode != 0:
-            print(f"patch no longer applies; stage it again.\n{applied.stderr.strip()}", file=sys.stderr)
-            return 1
+        target_file = target.path / SKILL_FILE
+        if edited is None:
+            if not confirm(f"Apply the staged {PATCH_FILE} to {target.rel}/{SKILL_FILE}?", yes):
+                return 1
+            applied = subprocess.run(["git", "apply", str(patch)], cwd=root, capture_output=True, text=True)
+            if applied.returncode != 0:
+                print(f"patch no longer applies; stage it again.\n{applied.stderr.strip()}", file=sys.stderr)
+                return 1
+        else:
+            if not confirm(f"Apply the reviewed {TARGET_DRAFT} to {target.rel}/{SKILL_FILE}?", yes):
+                return 1
+            if hashlib.sha256(target_file.read_bytes()).hexdigest() != info["target_sha256"]:
+                print("target changed since staging; restage against the current target", file=sys.stderr)
+                return 1
+            target_file.write_text(edited, encoding="utf-8")
         _merge_attribution(target, skill_dir)
         print(f"patched {target.rel}/{SKILL_FILE} and recorded the source in {target.rel}/{ATTRIBUTION_FILE}")
-        follow_up = [f"rewrite the appended text in {target.rel}/{SKILL_FILE} so it reads as one skill"]
+        follow_up = ["add trigger cases under evals/triggers/"]
 
     attribution.write_index(skilllib.load_corpus(root))
     shutil.rmtree(stage_dir)
@@ -614,6 +700,7 @@ def _merge_attribution(target: Skill, staged_skill: Path) -> None:
 def list_staged(root: Path) -> list[dict]:
     """Every staged candidate, with whether its attribution is ready."""
     found = []
+    corpus = None
     for path in sorted((root / STAGING).glob(f"*/{STAGE_FILE}")):
         try:
             info = json.loads(path.read_text(encoding="utf-8"))
@@ -622,6 +709,16 @@ def list_staged(root: Path) -> list[dict]:
             continue
         entries = attribution.parse_entries(text)
         info["ready"] = bool(entries) and not any(attribution.entry_problems(e) for e in entries)
+        if info["ready"] and "target_sha256" in info:
+            if corpus is None:
+                corpus = skilllib.load_corpus(root)
+            target = corpus.get(info["target"])
+            try:
+                if target is None:
+                    raise ValueError("target skill missing")
+                _reviewed_edit(corpus, target, path.parent, info["target_sha256"])
+            except (OSError, ValueError) as exc:
+                info.update(ready=False, pending=str(exc))
         found.append(info)
     return found
 
@@ -649,7 +746,7 @@ def run_staged(args: argparse.Namespace) -> int:
         return 0
     for info in staged:
         what = f"condense into {info['target']}" if info["mode"] == "condense" else f"new {info['tier']} skill"
-        state = "ready to accept" if info["ready"] else "attribution incomplete"
+        state = "ready to accept" if info["ready"] else info.get("pending", "attribution incomplete")
         print(f"{info['name']}  {what}  [{state}]  {info['source']}")
     return 0
 
@@ -674,7 +771,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     parser.add_argument("--niche", action="store_true", help="stage as a niche (tool-adjacent) skill")
     parser.add_argument("--requires-cli", metavar="BIN", help="CLI a niche skill belongs to (default: from the name)")
     parser.add_argument("--condense", action="store_true",
-                        help="also propose a patch folding its new material into the closest existing skill")
+                        help="propose additions to an existing skill and stage a draft for review")
     parser.add_argument("--into", metavar="NAME", help="condense into this skill instead of the closest one")
     parser.add_argument("--force", action="store_true", help="replace an existing staged candidate of the same name")
     parser.set_defaults(func=run_add)

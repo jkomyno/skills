@@ -38,10 +38,10 @@ Prefer deleting or merging to adding.
 Use the add command. It stages the work and never touches `skills/`.
 
 1. Confirm the upstream license allows redistribution and modification. Unlicensed material is linked to, not copied.
-2. Run `python3 scripts/skills_cli.py add <url-or-path>`. Add `--condense` to propose a patch that folds its new material into the closest existing skill, and `--niche` for tool-adjacent skills.
-3. Read `staging/<name>/PROPOSAL.md` and edit the staged skill until it passes the bar above.
-4. Run `python3 scripts/skills_cli.py accept <name>`, or `reject <name>`.
-5. Before accepting, fill in "What was adapted" in `staging/<name>/skill/ATTRIBUTION.md`; `accept` refuses until you do. Keep that file beside the `SKILL.md`, with a specific "What was adapted" section. Notice-bearing licenses also keep `LICENSE.upstream`. Run `attribution --check`.
+2. Run `python3 scripts/skills_cli.py add <url-or-path>`. Use `--niche` for tool-adjacent skills and `--condense` to propose additions to an existing skill. Use `--into <name>` to choose the target.
+3. Read `staging/<name>/PROPOSAL.md`. For a new skill, edit the staged `skill/SKILL.md`. For condensation, read the original in `upstream/`, rewrite the ideas that fit in the body of `target/SKILL.md`, and review the diff against the current skill. The overlap score is a lexical estimate and can miss paraphrases.
+4. Fill in "What was adapted" in the staged `skill/ATTRIBUTION.md`. Keep the source, license and any required `LICENSE.upstream` notice.
+5. Run `python3 scripts/skills_cli.py accept <name>` to apply the reviewed change, or `reject <name>` to discard it. Run `attribution --check`, `lint`, and `eval` after accepting.
 
 The attribution rules are in [ATTRIBUTION.md](ATTRIBUTION.md). Attribution is never removed.
 

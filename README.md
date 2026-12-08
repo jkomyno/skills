@@ -113,7 +113,7 @@ All through `python3 scripts/skills_cli.py <command>`.
 | `audit` | Scores every pair of skills for overlap and writes an HTML report. |
 | `eval` | Runs trigger and case evals against the bars in `skills.toml`. |
 | `compose` | Writes the view one harness loads. |
-| `add <url-or-path>` | Stages a third-party skill with its attribution and an overlap report. `--condense` proposes a patch into the closest existing skill instead. |
+| `add <url-or-path>` | Stages a third-party skill with its attribution and an overlap report. `--condense` proposes additions to an existing skill. |
 | `staged` / `accept` / `reject` | Lists, applies (after confirmation), or discards staged proposals. |
 | `attribution` | Checks the provenance of adapted skills; `--write` regenerates the index. |
 | `retune` | Reports overlap, weak evals, stale skills, and niche leaks, and proposes cuts, merges, rewrites, and moves. |
@@ -143,6 +143,8 @@ python3 scripts/skills_cli.py add https://github.com/owner/repo/tree/main/skills
 ```
 
 This clones at a pinned commit, normalises the frontmatter, detects the license, compares the skill against the corpus, and writes `staging/some-skill/` with the candidate, its `ATTRIBUTION.md`, and a `PROPOSAL.md` that recommends accepting, condensing, or rejecting. Nothing under `skills/` changes. `accept` refuses until the attribution says what was adapted and the license is known. The policy is in [ATTRIBUTION.md](ATTRIBUTION.md).
+
+Use `add --condense <url-or-path>` to extend an existing skill. The proposal compares upstream paragraphs and list items with the atomic corpus and highlights excerpts with low lexical overlap. Use `--into <name>` to select the target yourself. Read the preserved source in `staging/<name>/upstream/`, then put the additions you want in the staged `target/SKILL.md` and review the diff. Fill in the staged attribution and run `accept <name>` to apply your edit.
 
 ## What is in the corpus
 

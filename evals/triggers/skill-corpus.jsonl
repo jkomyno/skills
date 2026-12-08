@@ -14,3 +14,5 @@
 {"prompt":"two skills seem to overlap, merge them","router":"skill-corpus","skill":"retune"}
 {"prompt":"what does the linter say about my skills","router":"skill-corpus"}
 {"prompt":"explain how this skills repo is organised","router":"skill-corpus"}
+{"prompt":"I found a third-party SKILL.md on GitHub. Which parts are worth folding into our existing skill?","router":"skill-corpus","skill":"ingest-skill"}
+{"prompt":"the staged condensation has a draft and a license notice. how do I review and accept it?","router":"skill-corpus","skill":"ingest-skill"}
