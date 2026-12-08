@@ -1,0 +1,17 @@
+# Rebuilt from skills/ by the indexer; never committed.
+data/*
+!data/.gitkeep
+
+# Candidates staged by the add command, awaiting review.
+staging/
+
+# Harness views produced by the compose command.
+dist/
+
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+.DS_Store
+AGENTS.local.md

@@ -1,0 +1,44 @@
+# How each supported harness loads skills. Verified against the linked primary
+# docs on 2026-12-08; docs/harnesses.md has the full matrix.
+#
+# hide = how a skill is kept out of the model's always-loaded context:
+#   "frontmatter"  disable-model-invocation: true in SKILL.md
+#   "openai-yaml"  agents/openai.yaml with policy.allow_implicit_invocation: false
+#   "nest"         no hide flag exists; compose places hidden skills one
+#                  directory below the discovery depth
+
+[claude]
+name = "Claude Code"
+hide = "frontmatter"
+invoke = "/{name}"
+skills_dirs = ["~/.claude/skills", ".claude/skills"]
+docs = "https://code.claude.com/docs/en/skills"
+
+[codex]
+name = "Codex CLI"
+hide = "openai-yaml"
+invoke = "${name}"
+skills_dirs = ["~/.agents/skills", ".agents/skills"]
+docs = "https://developers.openai.com/codex/skills"
+
+[pi]
+name = "Pi"
+hide = "frontmatter"
+invoke = "/skill:{name}"
+skills_dirs = ["~/.pi/agent/skills", ".pi/skills", "~/.agents/skills", ".agents/skills"]
+docs = "https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/skills.md"
+
+[opencode]
+name = "OpenCode"
+hide = "frontmatter"
+invoke = "@{name}"
+skills_dirs = ["~/.config/opencode/skills", ".opencode/skills", "~/.agents/skills", ".agents/skills"]
+docs = "https://opencode.ai/docs/skills"
+
+[agy]
+name = "Antigravity CLI"
+hide = "nest"
+invoke = "/{name}"
+skills_dirs = ["~/.gemini/config/skills", ".agents/skills"]
+docs = "https://antigravity.google/docs/skills/"
+notes = "No documented hide flag. Discovery is one level deep, so hidden skills are composed into _hidden/<name>/ and reached by path."

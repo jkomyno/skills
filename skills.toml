@@ -1,0 +1,36 @@
+# Corpus policy. Every threshold the tooling enforces lives here.
+
+[corpus]
+max_routers = 6              # the always-visible surface; raising this needs a very good reason
+description_min_chars = 40
+description_max_chars = 1024
+max_body_lines = 400         # beyond this, move detail into references/
+
+[niche]
+# Tool-adjacent skills belong in skills/niche/. A skill outside niche/ whose
+# name matches one of these globs fails the lint.
+name_patterns = [
+  "aws-*", "amazon-*", "cloudflare*", "wrangler*", "gcloud*", "azure-*",
+  "terraform*", "pulumi*", "kubectl*", "helm-*", "docker-*", "vercel-*",
+]
+
+[route]
+# BM25 column weights for the router.
+weights = { name = 8.0, description = 4.0, tags = 3.0, body = 1.0 }
+
+[audit]
+trigger_threshold = 0.45     # name + description similarity: two skills compete for the same prompt
+body_threshold = 0.60        # body similarity: two skills say the same thing
+
+[evals]
+min_cases_per_skill = 2
+router_hit1_min = 0.90
+skill_hit1_min = 0.70
+skill_hit3_min = 0.90
+
+[retune]
+stale_days = 180
+
+[attribution]
+# Upstream licenses whose terms require shipping the notice with the copy.
+notice_licenses = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC"]
