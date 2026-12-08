@@ -112,7 +112,7 @@ Hidden skills carry both flags in the repository, so they are hidden wherever a 
 
 The evals are deterministic: they rank skills exactly as `route` does, and include two prompt sets written without sight of the skills. They cost nothing, cannot flake, and catch a corpus that confuses itself, such as two descriptions fighting over one prompt or a skill no prompt reaches.
 
-Use `eval --transcripts DIR` to grade observed skill loads, tool calls, and replies against case expectations. See [docs/evals.md](docs/evals.md) for fixture format and capture instructions.
+Run `mise run eval --cases-only --transcripts evals/transcripts` to replay six recorded Claude Code, Codex, and Pi sessions. The checks score observed skill loads, tool calls, and replies. See the [eval guide](docs/evals.md) for the fixture format and capture instructions.
 
 ## Adapting someone else's skill
 
@@ -122,7 +122,7 @@ mise exec -- python scripts/skills_cli.py add https://github.com/owner/repo/tree
 
 This clones at a pinned commit, normalises the frontmatter, detects the license, compares the skill against the corpus, and writes `staging/some-skill/` with the candidate, its `ATTRIBUTION.md`, and a `PROPOSAL.md` that recommends accepting, condensing, or rejecting. Nothing under `skills/` changes. `accept` refuses until the attribution says what was adapted and the license is known. The policy is in [ATTRIBUTION.md](ATTRIBUTION.md).
 
-Use `add --condense <url-or-path>` to extend an existing skill. The proposal compares upstream paragraphs and list items with the atomic corpus and highlights excerpts with low lexical overlap. Use `--into <name>` to select the target yourself. Read the preserved source in `staging/<name>/upstream/`, then put the additions you want in the staged `target/SKILL.md` and review the diff. Fill in the staged attribution and run `accept <name>` to apply your edit.
+Use `add --condense <url-or-path>` to extend an existing skill. Use `--into <name>` to select the target. Read `PROPOSAL.md` for placement hints and source sections, and `condense.patch` for the suggested additions. The stage keeps the original in `upstream/` and pre-fills the editable `target/SKILL.md`. Keep or revise the draft, record what you adapted, then run `accept <name>` to apply it.
 
 ## What is in the corpus
 
@@ -133,15 +133,18 @@ Use `add --condense <url-or-path>` to extend an existing skill. The proposal com
 | `write` | `pr-description`, `plain-prose` |
 | `skill-corpus` | `author-skill`, `ingest-skill`, `retune` |
 
-The on-demand skills are `wrangler` and `agent-browser`. The `commit-message` skill includes a Codex addendum.
+The on-demand skills are `wrangler`, `agent-browser`, and `markdown-linter-fixer`. The `commit-message` skill includes a Codex addendum.
 
-The attribution index records two worked imports. `agent-browser` entered via `add --niche`. The paired baseline guidance in `author-skill` entered via `add --condense`. See [ATTRIBUTION.md](ATTRIBUTION.md).
+Worked imports include `markdown-linter-fixer` via `add --niche` and diagnostic and testing guidance in `debug-loop` and `safe-refactor` via `add --condense`. See the sources and licenses in [ATTRIBUTION.md](ATTRIBUTION.md).
+
+## Optional embeddings
+
+`route --semantic` and `audit --semantic` can call a configured embeddings endpoint when lexical evidence is weak. The default commands and CI use lexical scoring. See [configuration and score interpretation](docs/audit.md#optional-embeddings).
 
 ## Not here yet
 
 - **Model-in-the-loop evals.** The transcript hook exists; a runner that produces transcripts does not.
-- **A statistical noise floor for retune.** Retune reads saved eval runs for a trend, and stops there.
-- **Embeddings.** Overlap is TF-IDF and routing is lexical, so a prompt that shares no word with a skill's name, description, or keywords cannot reach it. Both are replaceable behind their functions.
+- **Statistical significance for retune.** Retune reports per-skill sample counts and flags sparse evidence.
 
 ## Contributing
 

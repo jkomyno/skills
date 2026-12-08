@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import difflib
 import hashlib
 import json
 import os
@@ -31,16 +32,32 @@ from terms import tokenize
 STAGING = "staging"
 STAGE_FILE = "stage.json"
 PROPOSAL_FILE = "PROPOSAL.md"
-PATCH_FILE = "condense.patch"  # stages created before editable target drafts
+PATCH_FILE = "condense.patch"
 TARGET_DRAFT = Path("target") / SKILL_FILE
 MAX_FILES = 200
 MAX_BYTES = 5 * 1024 * 1024
 MAX_RAW_BYTES = 1024 * 1024
 NOVELTY_THRESHOLD = 0.35
 MIN_IDEA_TOKENS = 7
-IDEA_LIMIT = 8
+IDEA_LIMIT = 4
+MIN_PLACEMENT_SIMILARITY = 0.16
+MAX_ACTION_CHARS = 260
+_DIRECTIVE = re.compile(
+    r"^(?:(?:if|when|for|before|after) [^,]+, +)?(?:always |never |do not )?"
+    r"(?:add|allow|ask|avoid|break|capture|check|choose|compare|confirm|consider|cover|define|document|ensure|exercise|"
+    r"extract|find|gather|identify|inspect|keep|list|load|log|mark|match|measure|note|open|"
+    r"prefer|read|record|remove|repeat|report|require|rerun|review|run|save|set|shuffle|skip|"
+    r"start|stop|test|trace|use|validate|verify|write) +",
+    re.I,
+)
+_NONPORTABLE = re.compile(
+    r"\]\(|[<>]|\$ARGUMENTS\b|\$\{CLAUDE_|\b(?:Claude Code|Cowork|subagents?)\b|`[\w-]+:[\w-]+`",
+    re.I,
+)
+_REQUIREMENT = re.compile(r"^([A-Z][a-z\w -]{1,55}) must ([a-z].*)")
 _FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 _LIST_ITEM = re.compile(r"(?m)^[ \t]*(?:[-+*]|[0-9]+[.)])[ \t]+")
+_NUMBERED_STEP = re.compile(r"^ {0,3}[0-9]+[.)][ \t]+")
 ADAPTED_TODO = "- TODO: say what was kept, what was changed, and what was dropped."
 
 _GITHUB_RE = re.compile(
@@ -261,70 +278,171 @@ def _openai_yaml(name: str, description: str) -> str:
             "policy:\n  allow_implicit_invocation: false\n")
 
 
-def split_sections(body: str) -> list[tuple[str, str]]:
-    """Split a Markdown body into level 1–3 sections and omit fenced examples."""
-    sections: list[tuple[str, list[str]]] = [("", [])]
-    fence = ""
-    for line in body.splitlines():
+@dataclass(frozen=True)
+class Section:
+    heading: str
+    text: str
+    end: int
+    first_step: int | None
+
+    @property
+    def title(self) -> str:
+        return self.heading.lstrip("# ") or "Opening text"
+
+
+def _structured_prose(lines: list[str]) -> str:
+    """Turn an untyped fenced condition followed by bullets into one instruction."""
+    if not lines:
+        return ""
+    intro = re.fullmatch(r"(For each|When|If) ([^:]+):", lines[0].strip(), re.I)
+    bullets = [line.strip().removeprefix("- ").rstrip(".") for line in lines[1:] if line.strip().startswith("- ")]
+    if not intro or not bullets or not all(_DIRECTIVE.match(bullet) for bullet in bullets):
+        return ""
+    phrases = [bullet[:1].lower() + bullet[1:] for bullet in bullets]
+    if len(phrases) > 1:
+        prefix = ", ".join(phrases[:-1])
+        phrases = [prefix + (", and " if len(phrases) > 2 else " and ") + phrases[-1]]
+    return f"{intro[1].capitalize()} {intro[2]}, {phrases[0]}."
+
+
+def split_sections(body: str, *, structured_prose: bool = False) -> list[Section]:
+    """Find prose sections and the line where new bullets can be inserted."""
+    sections = []
+    heading, lines, fence = "", [], ""
+    fenced_prose: list[str] | None = None
+    first_step: int | None = None
+    body_lines = body.splitlines()
+    for index, line in enumerate(body_lines):
         marker = _FENCE.match(line)
         if fence:
             if marker and marker[1].startswith(fence) and not marker[2].strip():
+                if fenced_prose is not None:
+                    lines.extend((_structured_prose(fenced_prose), ""))
                 fence = ""
+            elif fenced_prose is not None:
+                fenced_prose.append(line)
             continue
         if marker:
             fence = marker[1]
-            sections[-1][1].append("")
+            fenced_prose = [] if structured_prose and not marker[2].strip() else None
+            lines.append("")
         elif re.match(r"#{1,3} ", line):
-            sections.append((line, []))
+            if heading or any(item.strip() for item in lines):
+                sections.append(Section(heading, "\n".join(lines).strip(), index, first_step))
+            heading, lines, first_step = line, [], None
         else:
-            sections[-1][1].append(line)
-    prose = [(heading, "\n".join(lines).strip()) for heading, lines in sections]
-    return [(heading, text) for heading, text in prose if heading or text]
+            if first_step is None and _NUMBERED_STEP.match(line):
+                first_step = index
+            lines.append(line)
+    if heading or any(item.strip() for item in lines):
+        sections.append(Section(heading, "\n".join(lines).strip(), len(body_lines), first_step))
+    return sections
 
 
-def _ideas(body: str) -> list[tuple[str, str]]:
+def _ideas(sections: list[Section]) -> list[tuple[str, str]]:
     ideas = []
-    for heading, text in split_sections(body):
-        text = _LIST_ITEM.sub("\n\n", text)
+    for section in sections:
+        visible = re.sub(r"<!--.*?-->", "", section.text, flags=re.S)
+        text = _LIST_ITEM.sub("\n\n", visible)
         for paragraph in re.split(r"\n[ \t]*\n", text):
             idea = " ".join(paragraph.split())
             if idea and not idea.startswith(("<!--", "|", "#")):
-                ideas.append((heading.lstrip("# ") or "Opening text", idea))
+                ideas.append((section.title, idea))
     return ideas
+
+
+def _actions(text: str) -> list[str]:
+    """Extract portable, self-contained directives from a prose block."""
+    text = re.sub(r"^\*\*[^*]+?:\*\*\s*|^\*\*[^*]+?\*\*:\s*", "", text)
+    actions = []
+    for sentence in re.split(r"(?<=[.!?]) (?=[A-Z])", text):
+        sentence = re.sub(r"^Tests (verify|exercise|cover) ", lambda match: match[1].capitalize() + " ", sentence)
+        if requirement := _REQUIREMENT.match(sentence):
+            subject = requirement[1]
+            sentence = f"Require {subject[:1].lower()}{subject[1:]} to {requirement[2]}"
+        if (_DIRECTIVE.match(sentence) and not _NONPORTABLE.search(sentence)
+                and sentence.count("`") % 2 == 0 and not sentence.endswith(":")
+                and len(sentence) <= MAX_ACTION_CHARS and len(tokenize(sentence)) >= MIN_IDEA_TOKENS):
+            actions.append(sentence if sentence.endswith((".", "!", "?")) else f"{sentence}.")
+    return actions
 
 
 @dataclass(frozen=True)
 class Addition:
     heading: str
-    text: str
+    action: str
+    destination: Section | None
     closest_skill: str
     similarity: float
 
+    @property
+    def placement(self) -> str:
+        if self.destination is None:
+            return f"New section **{self.heading}**"
+        if self.destination.first_step is not None:
+            return f"Before the numbered steps in **{self.destination.title}**"
+        return f"Under **{self.destination.title}**"
+
 
 def propose_additions(candidate: Skill, coverage: list[Skill], target: Skill) -> list[Addition]:
-    """Find uncovered ideas with the overlap audit's shared TF-IDF model."""
-    incoming = _ideas(candidate.body)
-    references = [(skill.name, text) for skill in coverage for _, text in _ideas(skill.body)]
+    """Find uncovered actions and place them near related target instructions."""
+    incoming = [(heading, action) for heading, idea in _ideas(split_sections(candidate.body, structured_prose=True))
+                for action in _actions(idea)]
+    references = [(skill.name, text) for skill in coverage for _, text in _ideas(split_sections(skill.body))]
+    destinations = [section for section in split_sections(target.body) if section.heading.startswith("## ")
+                    and section.title.casefold() not in {"done when", "stop when", "not this skill"}]
+    steps = next((section for section in destinations if section.title.casefold() == "steps"), None)
     vectors = audit_overlap.tfidf_vectors({
-        **{f"in:{i}": text for i, (_, text) in enumerate(incoming)},
+        **{f"in:{i}": action for i, (_, action) in enumerate(incoming)},
         **{f"ref:{i}": text for i, (_, text) in enumerate(references)},
+        **{f"dest:{i}": f"{section.title} {section.text}" for i, section in enumerate(destinations)},
         "target": f"{target.name} {target.description} {target.body}",
-        **{f"topic:{i}": f"{heading} {text}" for i, (heading, text) in enumerate(incoming)},
     })
     ranked = []
-    for i, (heading, text) in enumerate(incoming):
-        if len(tokenize(text)) < MIN_IDEA_TOKENS:
-            continue
+    for i, (heading, action) in enumerate(incoming):
         vector = vectors[f"in:{i}"]
-        closest, skill = max(
-            ((audit_overlap.cosine(vector, vectors[f"ref:{j}"]), name)
-             for j, (name, _) in enumerate(references)),
-            default=(0.0, ""),
-        )
-        if closest < NOVELTY_THRESHOLD:
-            affinity = audit_overlap.cosine(vectors[f"topic:{i}"], vectors["target"])
-            ranked.append((affinity, Addition(heading, text, skill, closest)))
-    return [idea for _, idea in sorted(ranked, key=lambda row: -row[0])]
+        closest, skill = max(((audit_overlap.cosine(vector, vectors[f"ref:{j}"]), name)
+                              for j, (name, _) in enumerate(references)), default=(0.0, ""))
+        if closest >= NOVELTY_THRESHOLD:
+            continue
+        affinities = [audit_overlap.cosine(vector, vectors[f"dest:{j}"]) for j in range(len(destinations))]
+        placement = next((section for section in destinations if section.title.casefold() == heading.casefold()), None)
+        if placement is None and affinities:
+            best = max(range(len(affinities)), key=affinities.__getitem__)
+            if affinities[best] >= MIN_PLACEMENT_SIMILARITY:
+                placement = destinations[best]
+        affinity = max(affinities, default=0.0) + audit_overlap.cosine(vector, vectors["target"])
+        ranked.append((affinity, Addition(heading, action, placement or steps, skill, closest)))
+    chosen = []
+    seen = set()
+    for _, addition in sorted(ranked, key=lambda row: -row[0]):
+        if addition.heading not in seen and addition.action not in seen:
+            chosen.append(addition)
+            seen.update((addition.heading, addition.action))
+    return chosen[:IDEA_LIMIT]
+
+
+def _draft_text(original: str, additions: list[Addition]) -> str:
+    raw, body = skilllib.split_frontmatter(original)
+    lines = body.splitlines()
+    insertions: dict[int, list[str]] = {}
+    for addition in additions:
+        destination = addition.destination
+        if destination is not None:
+            position = destination.first_step if destination.first_step is not None else destination.end
+            insertions.setdefault(position, []).append(f"- {addition.action}")
+    for end, bullets in sorted(insertions.items(), reverse=True):
+        while end and not lines[end - 1].strip():
+            end -= 1
+        spacing = [""] if end < len(lines) and lines[end].strip() else []
+        lines[end:end] = ["", *bullets, *spacing]
+    for addition in additions:
+        if addition.destination is None:
+            if lines and lines[-1].strip():
+                lines.append("")
+            lines.extend((f"## {addition.heading}", "", f"- {addition.action}"))
+    updated_body = "\n".join(lines).rstrip("\n")
+    return f"---\n{raw}\n---\n\n{updated_body}\n"
 
 
 def candidate_problems(corpus: Corpus, candidate: Skill) -> list[skilllib.Problem]:
@@ -430,7 +548,15 @@ def _stage(corpus: Corpus, source: str, created: list[Path], *, name: str | None
             baseline = (target.path / SKILL_FILE).read_bytes()
             draft = stage_dir / TARGET_DRAFT
             draft.parent.mkdir()
-            draft.write_bytes(baseline)
+            old = baseline.decode("utf-8")
+            updated = _draft_text(old, additions)
+            draft.write_text(updated, encoding="utf-8")
+            path = f"{target.rel}/{SKILL_FILE}"
+            patch = difflib.unified_diff(old.splitlines(keepends=True), updated.splitlines(keepends=True),
+                                         fromfile=f"a/{path}", tofile=f"b/{path}")
+            preview = "".join(line if line.endswith("\n") else f"{line}\n\\ No newline at end of file\n"
+                              for line in patch)
+            (stage_dir / PATCH_FILE).write_text(preview, encoding="utf-8")
             info["target_sha256"] = hashlib.sha256(baseline).hexdigest()
 
     (stage_dir / STAGE_FILE).write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
@@ -480,9 +606,10 @@ def render_proposal(corpus: Corpus, info: dict, facts: dict, files: list[str], p
             lines.append("**Confirm the upstream license before accepting.**")
         if additions:
             lines.append(f"**Review suggested additions to `{info['target']}`.** "
-                         f"Work the ideas that fit into `{TARGET_DRAFT}`.")
+                         f"Review `{PATCH_FILE}`, then keep or revise the suggestions in `{TARGET_DRAFT}`.")
         else:
-            lines.append("**Reject.** The overlap scan found no uncovered prose ideas. No target draft was written.")
+            lines.append("**Reject.** The overlap scan found no portable new instructions. "
+                         "No target draft was written.")
     else:
         lines.append(recommend(corpus, name, pairs, facts["license"]))
 
@@ -504,18 +631,11 @@ def render_proposal(corpus: Corpus, info: dict, facts: dict, files: list[str], p
         evidence = (f"Trigger overlap {match.trigger:.2f} and body overlap {match.body:.2f} with the source."
                     if match else "The upstream and target have the same name.")
         lines += ["", f"## Suggested additions to `{target_name}`", "", evidence,
-                  f"Review these source excerpts against the target's scope. Their closest existing match "
-                  f"falls below {NOVELTY_THRESHOLD:.2f}. Order reflects lexical similarity to the target.", ""]
-        by_section: dict[str, Addition] = {}
+                  f"The closest existing instruction scored below {NOVELTY_THRESHOLD:.2f} for each addition.", ""]
         for idea in additions:
-            by_section.setdefault(idea.heading, idea)
-        for idea in list(by_section.values())[:IDEA_LIMIT]:
-            excerpt = idea.text if len(idea.text) <= 280 else idea.text[:277].rsplit(" ", 1)[0] + "…"
             closest = f"`{idea.closest_skill}` ({idea.similarity:.2f})" if idea.similarity else "no shared terms"
-            lines.append(f"- From **{idea.heading}**. Consider incorporating: {excerpt} Closest match: {closest}.")
-        if more := list(by_section)[IDEA_LIMIT:]:
-            lines += ["", f"Other sections with potentially new ideas in `upstream/{SKILL_FILE}`.", "",
-                      *(f"- {heading}" for heading in more)]
+            lines.append(f"- {idea.placement}. {idea.action} "
+                         f"Source section: **{idea.heading}**. Closest match: {closest}.")
 
     lines += ["", "## Lint for the staged upstream skill", ""]
     lines += [f"- {p.level}[{p.code}]: {p.message}" for p in problems] or ["No findings."]
@@ -535,10 +655,9 @@ def render_proposal(corpus: Corpus, info: dict, facts: dict, files: list[str], p
         "- [ ] Confirm the license above is right and allows adaptation.",
     ]
     if additions:
-        lines += [f"- [ ] Read `upstream/{SKILL_FILE}` for context and rewrite the selected ideas in `{TARGET_DRAFT}`.",
-                  f"- [ ] Review the body changes with `git diff --no-index "
-                  f"skills/{corpus.get(info['target']).tier}/{info['target']}/{SKILL_FILE} "
-                  f"staging/{name}/{TARGET_DRAFT}`."]
+        lines += [f"- [ ] Read `upstream/{SKILL_FILE}` to confirm the proposed instructions retain their context.",
+                  f"- [ ] Review `{PATCH_FILE}` and edit `{TARGET_DRAFT}` as needed. "
+                  "Acceptance uses the draft and records attribution."]
     if info["mode"] == "new":
         lines.append("- [ ] Fix the staged skill's lint findings.")
     if info["mode"] == "new" and info["tier"] == "atomic":

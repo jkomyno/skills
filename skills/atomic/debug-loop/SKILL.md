@@ -3,7 +3,7 @@ name: debug-loop
 description: "Find and fix the cause of a bug: reproduce it, test one hypothesis at a time, shrink the failing case, and keep the reproduction as a test. Use for errors, exceptions, stack traces, crashes, 500s, timeouts, flaky or failing tests, and \"it worked yesterday\". Not for reshaping working code (safe-refactor)."
 disable-model-invocation: true
 metadata:
-  origin: original
+  origin: adapted
   tags: debugging, bug, error, stack-trace, crash
   keywords: intermittent, hangs, regression, broken, wrong output, passes locally, root cause, troubleshoot, investigate, slow, fails sometimes
 ---
@@ -16,6 +16,7 @@ Aim for a fix that targets the cause and is proven by a test that failed before 
 
 1. Reproduce. Get one command that fails every time. Write down the command, the input, the expected result, and the actual result. For a flaky failure, run it in a loop and record the failure rate.
 2. Read the failure in full: the error message, the exception type, and the stack trace. Start with the lowest frame that is your code. Separate what the output proves from what you are assuming.
+   If the failure crosses components, capture each boundary's inputs, outputs, and effective configuration in one reproduction. Redact sensitive values. Start investigating at the first boundary where the observed state diverges from the expected state.
 3. State one hypothesis in a sentence, with a prediction: "If the cache key ignores locale, then the same request in `de` returns the `en` page."
 4. Test the prediction with the cheapest probe: a print, an assertion, a debugger stop, or `git bisect` for a regression. Run it and record the outcome.
 5. If the prediction failed, discard the hypothesis. Do not patch around it. Form the next one from what the probe showed.

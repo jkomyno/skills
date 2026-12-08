@@ -1,0 +1,5 @@
+interface:
+  display_name: "Markdown Linter Fixer"
+  short_description: "Fix Markdown lint findings with markdownlint-cli2. Use when asked to run mark..."
+policy:
+  allow_implicit_invocation: false

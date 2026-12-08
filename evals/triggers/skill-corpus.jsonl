@@ -18,3 +18,5 @@
 {"prompt":"the staged condensation has a draft and a license notice. how do I review and accept it?","router":"skill-corpus","skill":"ingest-skill"}
 {"prompt":"We changed our skill instructions. Help me compare what the old and new versions actually do on the same task.","router":"skill-corpus","skill":"author-skill"}
 {"prompt":"We're making our own skill in this repo. How should we set up a baseline run to check that it helps?","router":"skill-corpus","skill":"author-skill"}
+{"prompt":"I have a third-party skill ready to condense. show me where the suggested changes would land before I accept it","router":"skill-corpus","skill":"ingest-skill"}
+{"prompt":"the imported SKILL.md overlaps ours. stage an editable patch for the bits worth adding","router":"skill-corpus","skill":"ingest-skill"}

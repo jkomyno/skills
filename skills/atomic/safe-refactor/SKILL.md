@@ -1,9 +1,9 @@
 ---
 name: safe-refactor
-description: Restructure working code without changing what it does, in small steps with tests green before and after each one. Use for renaming, extracting a function, splitting a file or module, removing duplication, flattening nested conditionals, or "clean this up". Not for fixing bugs or adding behaviour (debug-loop).
+description: "Restructure working code without changing what it does, in small steps with tests green before and after each one. Use for renaming, extracting a function, splitting a file or module, removing duplication, flattening nested conditionals, or \"clean this up\". Not for fixing bugs or adding behaviour (debug-loop)."
 disable-model-invocation: true
 metadata:
-  origin: original
+  origin: adapted
   tags: refactor, cleanup, rename, tests
   keywords: tidy, reorganise, simplify, dedupe, decompose, untangle, move code
 ---
@@ -17,6 +17,7 @@ A refactor changes structure and nothing else. Every step must leave the observa
 1. Name the refactor in one sentence ("extract retry logic into one helper") and list what must not change: return values, errors, output formats, public names.
 2. Run the tests. You need a green baseline. If they are red, stop and report; that is a different job.
 3. If the area has no tests, write characterization tests first. Pin what the code does today, including odd results. Do not correct them.
+   Assert on behavior through the public interface. Derive expected results from a worked example, a specification, or another independent reference.
 4. Cut the work into steps small enough to review in a minute each: one rename, one extraction, one move, one signature change plus its callers.
 5. For each step: make the change, run the tests and the type checker, and only continue when both are green. Checkpoint every green step so it can be reverted alone.
 6. If a step goes red, revert that step. Do not fix forward. Split it into smaller steps and try again.

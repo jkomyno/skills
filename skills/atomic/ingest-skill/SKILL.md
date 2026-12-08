@@ -17,7 +17,7 @@ Nothing enters `skills/` until a person has read it. The tooling stages; you rev
 1. Find the upstream license before anything else. If the source has no license, or the terms are unclear, stop. Do not copy it. Offer to write an original skill with `author-skill` from the user's own description of the job.
 2. Stage the source with `python3 scripts/skills_cli.py add <url-or-path>`. Use `--niche` for a CLI-specific skill, `--name N` to rename it, or `--condense` to propose additions to an existing skill. Use `--into NAME` to choose the target.
 3. Read `staging/<name>/PROPOSAL.md` and the upstream material. Check whether ideas overlap in meaning, including paraphrases the lexical scan may miss.
-4. For condensation, rewrite ideas that fit in the body of the staged `target/SKILL.md` and review the diff against the target. For a new skill, edit the staged `skill/SKILL.md`. Reject a duplicate.
+4. For condensation, review the proposed placements and `condense.patch`. Keep or revise the suggested instructions in the staged `target/SKILL.md`. For a new skill, edit the staged `skill/SKILL.md`. Reject a duplicate.
 5. In staged `skill/ATTRIBUTION.md`, record the concrete changes under "What was adapted". Keep the source URL and upstream license notice.
 6. Run `python3 scripts/skills_cli.py staged` to see pending proposals.
 7. Confirm with `python3 scripts/skills_cli.py accept <name>` or discard with `python3 scripts/skills_cli.py reject <name>`. Pass `--yes` only when the user asked to accept without prompting.

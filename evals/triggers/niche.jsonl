@@ -5,3 +5,5 @@
 {"prompt":"i want to try the deploy first without actually shipping","skill":"wrangler","niche":true}
 {"prompt":"Which local agent-browser command shows the guide for the version I have installed?","skill":"agent-browser","niche":true}
 {"prompt":"Use agent-browser to check the signup flow and keep a screenshot of the result.","skill":"agent-browser","niche":true}
+{"prompt":"markdownlint-cli2 reports MD029 on the setup docs. fix the list and rerun the checker","skill":"markdown-linter-fixer","niche":true}
+{"prompt":"use markdownlint-cli2 on these two README files and tell me which rule errors are left after fixing them","skill":"markdown-linter-fixer","niche":true}

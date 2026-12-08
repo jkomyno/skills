@@ -16,3 +16,7 @@
 {"prompt":"the nightly job started failing right after the dependency bump","router":"build"}
 {"prompt":"app crashes when I open settings on android","router":"build"}
 {"prompt":"make the invoice module nicer to work in, it has gotten out of hand","router":"build"}
+{"prompt":"debug this integration failure: the API gets the tenant ID but the worker never sees it","router":"build","skill":"debug-loop"}
+{"prompt":"the same config value reaches the server differently in CI. help me reproduce where it changes","router":"build","skill":"debug-loop"}
+{"prompt":"refactor these calculations into a helper, but pin the public result with characterization tests first","router":"build","skill":"safe-refactor"}
+{"prompt":"extract a class from this module and keep the behaviour identical. how should I test it before moving code?","router":"build","skill":"safe-refactor"}

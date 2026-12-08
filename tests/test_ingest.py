@@ -459,16 +459,16 @@ def test_normalise_license_comes_from_the_file_then_a_declared_spdx_id(tmp_path)
 def test_split_sections_splits_at_headings_up_to_level_three():
     body = "Intro text.\n\n# One\nfirst\n\n## Two\nsecond\n\n### Three\nthird\n\n#### Four\nstays in three\n"
     sections = ingest.split_sections(body)
-    assert [heading for heading, _ in sections] == ["", "# One", "## Two", "### Three"]
-    assert sections[0][1] == "Intro text."
-    assert "#### Four" in sections[3][1]
+    assert [section.heading for section in sections] == ["", "# One", "## Two", "### Three"]
+    assert sections[0].text == "Intro text."
+    assert "#### Four" in sections[3].text
 
 
 @pytest.mark.parametrize("fence", [FENCE, "~~~", FENCE + "`"])
 def test_split_sections_ignores_fenced_examples(fence):
     body = f"# Real\n\n{fence}bash\n# a comment, not a heading\n## also not\n{fence}\n\n## Next\ntext\n"
     sections = ingest.split_sections(body)
-    assert sections == [("# Real", ""), ("## Next", "text")]
+    assert [(s.heading, s.text) for s in sections] == [("# Real", ""), ("## Next", "text")]
 
 
 def test_split_sections_of_an_empty_body_is_empty():
@@ -621,23 +621,52 @@ def test_unlicensed_source_outranks_an_overlap_warning(repo, tmp_path):
 
 def test_condense_proposes_uncovered_ideas_and_preserves_the_original(git_repo, tmp_path):
     git_repo.skill("atomic", "review-plan", body="# Review a plan\n\n" + PERFORMANCE)
+    git_repo.skill("atomic", "review-diff", body=REVIEW_DIFF_BODY + "\n## Security checks\n\nReview authorization.\n")
     before = tree(git_repo.root)
-    source = condense_source(tmp_path, extra=SECURITY + "\n" + PERFORMANCE
+    source = condense_source(tmp_path, extra="## Security checks\n\nThis section explains code review security. "
+                             + SECURITY.split("\n\n", 1)[1] + "\n" + PERFORMANCE
                              + "\n## Grading\n\nShuffle the responses before blind grading to reduce order bias.\n")
     stage_dir = stage_new(git_repo, source, condense=True, into="review-diff")
     target = git_repo.root / "skills/atomic/review-diff/SKILL.md"
-    assert (stage_dir / "target" / "SKILL.md").read_bytes() == target.read_bytes()
+    draft = (stage_dir / "target" / "SKILL.md").read_text("utf-8")
+    assert draft.count("## Security checks") == 1
+    assert "Review authorization.\n\n- Check input validation" in draft
+    assert "This section explains" not in draft
+    assert "## Grading\n\n- Shuffle the responses" in draft
+    assert "Measure allocation hot spots" not in draft
+    assert target.read_text("utf-8") == before["skills/atomic/review-diff/SKILL.md"].decode("utf-8")
     assert (stage_dir / "upstream" / "SKILL.md").read_bytes() == (source / "SKILL.md").read_bytes()
-    assert not (stage_dir / "condense.patch").exists()
+    patch = stage_dir / "condense.patch"
+    assert "+- Check input validation" in patch.read_text("utf-8")
+    subprocess.run(["git", "apply", "--check", str(patch)], cwd=git_repo.root, check=True)
     assert tree(git_repo.root) == before
 
     info = json.loads((stage_dir / "stage.json").read_text("utf-8"))
     assert (info["mode"], info["target"]) == ("condense", "review-diff")
     proposal = (stage_dir / "PROPOSAL.md").read_text("utf-8")
     assert "Suggested additions to `review-diff`" in proposal
-    assert "Security checks" in proposal and "secrets committed" in proposal
+    assert "Under **Security checks**" in proposal
+    assert "New section **Grading**" in proposal
+    assert "secrets committed" in proposal
     assert "Performance checks" not in proposal
     assert "Shuffle the responses" in proposal
+
+
+def test_condense_turns_requirements_and_pseudocode_into_bullets(git_repo, tmp_path):
+    git_repo.skill("atomic", "review-diff", body=REVIEW_DIFF_BODY + "\n## Steps\n\n1. Read the diff.\n")
+    source = condense_source(tmp_path, extra=(
+        "## Evidence\n\nExpected values must come from a worked example or another independent source.\n\n"
+        f"## Diagnostics\n\n{FENCE}\nFor EACH API boundary:\n"
+        "- Record request headers with credentials removed\n- Verify effective configuration\n"
+        f"{FENCE}\n\n{FENCE}bash\nRecord arbitrary shell commands in reusable instructions.\n{FENCE}\n"
+    ))
+    staging = stage_new(git_repo, source, condense=True, into="review-diff")
+    draft = (staging / "target/SKILL.md").read_text("utf-8")
+    assert "- Require expected values to come from a worked example or another independent source." in draft
+    assert "- For each API boundary, record request headers with credentials removed and verify effective" in draft
+    assert "Record arbitrary shell commands" not in draft
+    assert draft.index("- For each API boundary") < draft.index("1. Read the diff.")
+    assert "Before the numbered steps in **Steps**" in (staging / "PROPOSAL.md").read_text("utf-8")
 
 
 def test_condense_picks_the_closest_non_router_skill_by_default(git_repo, tmp_path):
@@ -789,7 +818,7 @@ def test_accept_condense_installs_the_reviewed_edit_and_records_the_source(git_r
     target = git_repo.root / "skills" / "atomic" / "review-diff"
     text = (target / "SKILL.md").read_text("utf-8")
     assert "Report exposed credentials without quoting their values." in text
-    assert "## Security checks" not in text
+    assert "- Check input validation" in text
     corpus = git_repo.load()
     assert corpus.get("review-diff").origin == "adapted"
     entries = attribution.parse_entries((target / "ATTRIBUTION.md").read_text("utf-8"))
@@ -851,13 +880,16 @@ def test_accept_condense_without_a_draft_is_blocked(git_repo, tmp_path, capsys):
     assert "no target draft was staged" in capsys.readouterr().err
 
 
-def test_accept_condense_requires_an_edited_draft(git_repo, tmp_path, capsys):
+def test_accept_can_use_a_generated_draft_after_attribution_review(git_repo, tmp_path, capsys):
     stage_dir = stage_new(git_repo, condense_source(tmp_path), condense=True, into="review-diff")
-    fill_attribution(stage_dir)
     before = tree(git_repo.root)
     assert accepted(git_repo, "code-review-pro", yes=True) == 1
-    assert "reviewed additions" in capsys.readouterr().err
+    assert "What was adapted" in capsys.readouterr().err
     assert tree(git_repo.root) == before
+    fill_attribution(stage_dir)
+    assert accepted(git_repo, "code-review-pro", yes=True) == 0
+    assert "- Check input validation" in git_repo.load().get("review-diff").body
+    assert attribution.check(git_repo.load()) == []
 
 
 def test_accept_condense_checks_attribution_index_before_editing(git_repo, tmp_path, capsys):
