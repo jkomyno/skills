@@ -1,0 +1,5 @@
+interface:
+  display_name: "Session Handoff"
+  short_description: "Write a self-contained next-session prompt"
+policy:
+  allow_implicit_invocation: false

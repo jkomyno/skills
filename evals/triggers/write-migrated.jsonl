@@ -1,0 +1,23 @@
+{"prompt":"turn these bullet notes into a slack message for the infra channel, we're blocked on the db migration","router":"write","skill":"comms"}
+{"prompt":"draft the incident summary for yesterday's outage from this timeline","router":"write","skill":"comms"}
+{"prompt":"write the linear update for this week, 41 of 48 tables are migrated and the rest fail on composite keys","router":"write","skill":"comms"}
+{"prompt":"I need an RFC from my notes on moving the queue to SQS, recommend option B","router":"write","skill":"comms"}
+{"prompt":"postmortem draft please, the cause isn't confirmed yet","skill":"comms"}
+{"prompt":"write this up as a blog post for my site, here are the benchmark numbers","router":"write","skill":"editorial"}
+{"prompt":"make this article sound like me and check it's good enough to publish","router":"write","skill":"editorial"}
+{"prompt":"draft a twitter thread about the HNSW memory results","router":"write","skill":"editorial"}
+{"prompt":"rewrite the bio on my about page, it reads like a LinkedIn summary","skill":"editorial"}
+{"prompt":"turn my experiment notes into an engineering report for jkomyno.dev","skill":"editorial"}
+{"prompt":"help me submit a talk to the KubeCon CFP, deadline is friday","router":"write","skill":"cfp"}
+{"prompt":"write a talk proposal for a 30 minute slot about type-safe SQL, I need title, abstract and bio","router":"write","skill":"cfp"}
+{"prompt":"fill in the sessionize form for my lightning talk on prompt caching","skill":"cfp"}
+{"prompt":"the call for papers closes tomorrow, draft the abstract and notes to the organizers","skill":"cfp"}
+{"prompt":"I'm running out of context, give me a prompt to continue this in a fresh session","router":"write","skill":"handoff"}
+{"prompt":"what's next? write the handoff for the next session","router":"write","skill":"handoff"}
+{"prompt":"we have to stop here, write me something I can paste into a new chat tomorrow to pick up where we left off","skill":"handoff"}
+{"prompt":"wrap up so another agent can carry on with the failing check","skill":"handoff"}
+{"prompt":"update my resume with the new role at the startup","router":"write","skill":"resume"}
+{"prompt":"rewrite the PR description, the old one still mentions the approach we dropped","router":"write","skill":"pr-description"}
+{"prompt":"this PR has a breaking config change, write the body with migration steps","router":"write","skill":"pr-description"}
+{"prompt":"this reads like chatgpt wrote it, strip the slop but keep what it says","router":"write","skill":"plain-prose"}
+{"prompt":"cut the 'let's dive in' and 'it's worth noting' stuff from this doc","router":"write","skill":"plain-prose"}

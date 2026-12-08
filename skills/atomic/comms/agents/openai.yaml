@@ -1,0 +1,5 @@
+interface:
+  display_name: "Work Comms"
+  short_description: "Linear, Slack, RFC, incident, and status drafts in Alberto's voice"
+policy:
+  allow_implicit_invocation: false

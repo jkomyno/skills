@@ -1,0 +1,5 @@
+interface:
+  display_name: "CFP"
+  short_description: "Conference talk proposal: title, abstract, outline, bio, organizer notes"
+policy:
+  allow_implicit_invocation: false

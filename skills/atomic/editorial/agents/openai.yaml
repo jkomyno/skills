@@ -1,0 +1,5 @@
+interface:
+  display_name: "Editorial"
+  short_description: "Public posts, reports, threads, and bios in Alberto's voice"
+policy:
+  allow_implicit_invocation: false
