@@ -1,6 +1,6 @@
 # Calibration examples
 
-Read this when the voice match is uncertain or a set of related prose shows repeated templates. Examples 1 to 6 are Alberto's real edits from his own site history (commits `34c64d7` and `470c1e9` in `ai-jkomyno-dev`, August 2026). Example 7 is constructed to show several tells at once and uses placeholder facts.
+Read this when the voice match is uncertain or a set of related prose shows repeated templates. Examples 1 to 6 are Alberto's real edits from his own site history (August 2026). Example 7 is constructed to show several tells at once and uses placeholder facts.
 
 ## Contents
 

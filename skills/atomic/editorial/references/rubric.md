@@ -1,6 +1,6 @@
 # Editorial rubric
 
-This is the jkomyno.dev gate list. It is mirrored at `.agents/skills/editorial-standard/rubric.md` in the `ai-jkomyno-dev` repository. Edit both together. The Figure gates and MDX references apply to that site. The Core, Evidence, and Engineering report gates apply to any public piece.
+This is the jkomyno.dev gate list. The site's own repository keeps a mirror of it; edit both together. The Figure gates and MDX references apply to that site. The Core, Evidence, and Engineering report gates apply to any public piece.
 
 Each gate is pass or fail, and each is checkable by reading the piece or operating the figure. The source of a gate is marked PS (the PlanetScale post), JS (the Jane Street post), or site (an existing rule of this site).
 
