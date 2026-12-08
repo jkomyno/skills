@@ -1,0 +1,5 @@
+interface:
+  display_name: "Security Audit"
+  short_description: "Source-first vulnerability review and full security audits"
+policy:
+  allow_implicit_invocation: false

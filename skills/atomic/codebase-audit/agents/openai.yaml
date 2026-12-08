@@ -1,0 +1,5 @@
+interface:
+  display_name: "Codebase Audit"
+  short_description: "Read-only codebase audit that writes prioritized plans"
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Traits Review"
+  short_description: "Check work against history-derived coding preferences"
+policy:
+  allow_implicit_invocation: false
