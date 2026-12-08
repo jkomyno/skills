@@ -1,0 +1,5 @@
+interface:
+  display_name: "AWS Blocks"
+  short_description: "Guides building full-stack applications with AWS Blocks — an"
+policy:
+  allow_implicit_invocation: false

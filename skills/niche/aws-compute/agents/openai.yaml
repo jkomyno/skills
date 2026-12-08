@@ -1,0 +1,5 @@
+interface:
+  display_name: "AWS Compute"
+  short_description: "Provisions, scales, and operates Amazon EC2 virtual-machine"
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,5 @@
+interface:
+  display_name: "AWS IAM"
+  short_description: "Provides verified corrections for IAM behaviors that AI agents"
+policy:
+  allow_implicit_invocation: false

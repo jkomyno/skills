@@ -1,0 +1,5 @@
+interface:
+  display_name: "AWS Storage"
+  short_description: "Selects, investigates, and compares AWS object, file, and block"
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,5 @@
+interface:
+  display_name: "AWS SDK Swift Usage"
+  short_description: "AWS SDK for Swift development"
+policy:
+  allow_implicit_invocation: false

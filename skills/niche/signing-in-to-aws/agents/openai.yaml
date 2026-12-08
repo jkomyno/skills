@@ -1,0 +1,5 @@
+interface:
+  display_name: "Signing In To AWS"
+  short_description: "Gets AWS credentials for CLI/SDK access via `aws"
+policy:
+  allow_implicit_invocation: false

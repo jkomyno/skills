@@ -1,0 +1,5 @@
+interface:
+  display_name: "AWS Networking"
+  short_description: "Routes AWS networking requests to the correct service skill for"
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Setting Up Cloudwatch Observability"
+  short_description: "Sets up CloudWatch Application Observability (also called Omni) for"
+policy:
+  allow_implicit_invocation: false

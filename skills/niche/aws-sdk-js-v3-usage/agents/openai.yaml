@@ -1,0 +1,5 @@
+interface:
+  display_name: "AWS SDK JS v3 Usage"
+  short_description: "AWS SDK for JavaScript v3 development"
+policy:
+  allow_implicit_invocation: false

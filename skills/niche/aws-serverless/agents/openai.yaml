@@ -1,0 +1,5 @@
+interface:
+  display_name: "AWS Serverless"
+  short_description: "Routes serverless requests to a compute form factor and the skill"
+policy:
+  allow_implicit_invocation: false

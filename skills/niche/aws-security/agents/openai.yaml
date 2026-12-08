@@ -1,0 +1,5 @@
+interface:
+  display_name: "AWS Security"
+  short_description: "Covers AWS security services and workflows — Security Hub V2 (OCSF)"
+policy:
+  allow_implicit_invocation: false

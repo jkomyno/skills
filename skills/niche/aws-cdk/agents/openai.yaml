@@ -1,0 +1,5 @@
+interface:
+  display_name: "AWS CDK"
+  short_description: "Authors, deploys, and troubleshoots AWS infrastructure using CDK with"
+policy:
+  allow_implicit_invocation: false

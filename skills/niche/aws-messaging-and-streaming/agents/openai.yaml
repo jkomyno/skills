@@ -1,0 +1,5 @@
+interface:
+  display_name: "AWS Messaging And Streaming"
+  short_description: "Guides general use of AWS messaging and streaming"
+policy:
+  allow_implicit_invocation: false

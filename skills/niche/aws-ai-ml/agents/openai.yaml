@@ -1,0 +1,5 @@
+interface:
+  display_name: "AWS AI ML"
+  short_description: "Selects, deploys, and customizes AI models on Amazon"
+policy:
+  allow_implicit_invocation: false

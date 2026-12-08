@@ -1,0 +1,5 @@
+interface:
+  display_name: "Launch With AWS"
+  short_description: "Migrates vibe-coded web applications to"
+policy:
+  allow_implicit_invocation: false

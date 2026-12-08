@@ -1,0 +1,5 @@
+interface:
+  display_name: "AWS Observability"
+  short_description: "Builds, configures, debugs, and optimizes AWS observability -"
+policy:
+  allow_implicit_invocation: false

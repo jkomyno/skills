@@ -1,0 +1,5 @@
+interface:
+  display_name: "AWS SDK Python Usage"
+  short_description: "AWS SDK for Python (boto3/botocore) development"
+policy:
+  allow_implicit_invocation: false

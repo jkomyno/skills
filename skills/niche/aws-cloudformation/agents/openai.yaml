@@ -1,0 +1,5 @@
+interface:
+  display_name: "AWS Cloudformation"
+  short_description: "Authors, validates, and troubleshoots AWS CloudFormation"
+policy:
+  allow_implicit_invocation: false

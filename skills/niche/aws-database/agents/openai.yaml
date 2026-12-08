@@ -1,0 +1,5 @@
+interface:
+  display_name: "AWS Database"
+  short_description: "Routes any task involving AWS databases — choosing, comparing,"
+policy:
+  allow_implicit_invocation: false

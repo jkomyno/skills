@@ -1,0 +1,5 @@
+interface:
+  display_name: "AWS Containers"
+  short_description: "Builds, deploys, debugs, and optimizes containerized workloads on"
+policy:
+  allow_implicit_invocation: false

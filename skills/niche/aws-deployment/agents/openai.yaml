@@ -1,0 +1,5 @@
+interface:
+  display_name: "AWS Deployment"
+  short_description: "Configures CI/CD pipelines using AWS CodePipeline, CodeBuild,"
+policy:
+  allow_implicit_invocation: false

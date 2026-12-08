@@ -1,0 +1,5 @@
+interface:
+  display_name: "AWS Auth"
+  short_description: "Adds user authentication to web and mobile apps with Amazon Cognito"
+policy:
+  allow_implicit_invocation: false

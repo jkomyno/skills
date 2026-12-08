@@ -1,0 +1,5 @@
+interface:
+  display_name: "Amazon Bedrock"
+  short_description: "Builds generative AI applications on Amazon"
+policy:
+  allow_implicit_invocation: false

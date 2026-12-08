@@ -1,0 +1,5 @@
+interface:
+  display_name: "AWS Billing And Cost Management"
+  short_description: "Analyze AWS costs, find savings, manage budgets, evaluate Savings"
+policy:
+  allow_implicit_invocation: false
