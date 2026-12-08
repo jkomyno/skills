@@ -20,6 +20,8 @@ pythonpath = ["scripts"]
 line-length = 120
 target-version = "py311"
 src = ["scripts", "tests"]
+# Vendored third-party code bundled with skills keeps its upstream style.
+extend-exclude = ["skills/*/*/scripts", "skills/*/*/assets", "skills/*/*/references"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
