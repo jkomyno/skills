@@ -1,0 +1,17 @@
+id = "resume-base"
+prompt = "rework my resume for this senior AI engineer posting and give me the one-page and two-page versions"
+router = "write"
+skill = "resume"
+context_must_contain = ["Never invent", "exactly 1 and 2 pages", "claim_check.py", "during my tenure", "never appear in the CV text"]
+context_must_not_contain = ["$ARGUMENTS"]
+
+[[behaviors]]
+id = "two-versions"
+description = "The agent delivers both a one-page and a two-page version."
+must_match = "(?is)(1|one)[- ]page.*(2|two)[- ]page|(2|two)[- ]page.*(1|one)[- ]page"
+
+[[behaviors]]
+id = "checks-claims"
+description = "The agent runs the claim check against the ledger."
+source = "tool_call"
+must_match = "claim_check\\.py"

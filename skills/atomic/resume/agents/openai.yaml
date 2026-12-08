@@ -1,0 +1,5 @@
+interface:
+  display_name: "Resume"
+  short_description: "Tailor a one-page and a two-page CV from a facts ledger and job descriptions"
+policy:
+  allow_implicit_invocation: false

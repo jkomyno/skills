@@ -10,3 +10,7 @@
 {"prompt":"polish this PR description, it rambles","router":"write","skill":"plain-prose"}
 {"prompt":"write the announcement for the new export feature","router":"write"}
 {"prompt":"reply to this customer complaint, keep it short and kind","router":"write"}
+{"prompt":"here's the job post for a staff ML engineer, rework my CV for it","router":"write","skill":"resume"}
+{"prompt":"I need my resume cut down to one page, plus a longer two-pager, for an AI engineer role","router":"write","skill":"resume"}
+{"prompt":"refresh the npm download numbers on my CV and aim it at these two postings","router":"write","skill":"resume"}
+{"prompt":"tighten this cover letter paragraph, it rambles","router":"write","skill":"plain-prose"}

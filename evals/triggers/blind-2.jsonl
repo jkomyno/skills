@@ -78,3 +78,8 @@
 {"prompt":"router keeps confusing two of our skills because their descriptions collide. go over the whole library, see which should be combined or removed and carry it out","skill":"retune"}
 {"prompt":"do the monthly skill library cleanup, but only do the safe mechanical stuff automatically and list the rest for me to decide","skill":"retune"}
 {"prompt":"our skills dir has grown to 60 entries and half are clones of each other. consolidate","skill":"retune"}
+{"prompt":"my CV is 2.5 pages and the recruiter wants one page max. squeeze it down for this platform engineer posting without dropping the numbers that back up my impact","skill":"resume"}
+{"prompt":"rewrite the bullets on my resume to fit this linkedin job post for staff software engineer, ML infra. use real metrics from my work only (latency, cost savings, team size), don't make anything up","skill":"resume"}
+{"prompt":"getting ready to apply for a senior LLM engineer opening. here's the link to the posting and my current CV as markdown, can you rework it for this role? I'd like a short version and a longer one","skill":"resume"}
+{"prompt":"tighten this email to my manager asking for a week off in january, it rambles too much","skill":"plain-prose"}
+{"prompt":"write a PR description for the branch that adds retry logic to the payments webhook handler","skill":"pr-description"}

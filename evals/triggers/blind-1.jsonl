@@ -78,3 +78,6 @@
 {"prompt":"we have like 4 git-related skills that all say roughly the same thing. consolidate and delete the leftovers","skill":"retune"}
 {"prompt":"act on the retune report... only the mechanical stuff though, nothing that needs judgment","skill":"retune"}
 {"prompt":"it's been a quarter since we looked at the skills collection. audit it for redundancy and rot and clean it up","skill":"retune"}
+{"prompt":"here's the JD for a staff ML engineer role at a fintech, pasted below. can you rework my resume so it lines up with what they're asking for? keep every claim true to what's already in my experience","skill":"resume"}
+{"prompt":"I'm applying to two places: a senior backend role at Stripe (https://stripe.com/jobs/listing/senior-backend-engineer) and an applied AI engineer role at a startup (JD pasted below). Can you make a separate version of my CV for each, so each one leads with what that posting cares about?","skill":"resume"}
+{"prompt":"my resume is in resume.tex. adapt it to this job ad for a senior AI engineer and give me both a 1-page and a 2-page version, and make sure the pdf still compiles with latexmk","skill":"resume"}
