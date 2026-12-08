@@ -10,6 +10,6 @@
 
 ### What was adapted
 
-- Copied from the dotfiles vendored snapshot of this skill, which predates the commit above.
+- Synced with upstream at the commit above on 2026-12-08, including the later fresh-context subagent, bounded-context, glossary-bolding, and ADR-replacement guidance.
 - Kept the background-agent workflow; added an inline fallback for harnesses without background agents.
 - Rewrote the description for trigger accuracy.

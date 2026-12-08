@@ -24,6 +24,6 @@
 
 ### What was adapted
 
-- Copy taken from the dotfiles vendored snapshot, which predates this commit slightly.
+- Synced with upstream at this commit on 2026-12-08.
 - Condensed the explore, present, and grilling process into the Architecture pass section: hot-spot scoping, the deletion test, candidate cards with a strength rating, and the follow-up interview through the grill mode of `review-plan`.
 - Kept `HTML-REPORT.md` verbatim as `references/html-report.md` and made the HTML report optional. Replaced Skill-tool calls with references to the `codebase-design` skill by name.

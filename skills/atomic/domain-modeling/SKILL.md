@@ -14,7 +14,7 @@ Actively build and sharpen the project's domain model as you design. This is the
 
 ## File structure
 
-Most repos have a single context:
+Most repos have a single [bounded context](https://martinfowler.com/bliki/BoundedContext.html), in the DDD sense:
 
 ```
 /
@@ -50,7 +50,7 @@ When the user wants a plan or design stress-tested, interview them relentlessly 
 
 1. Map the open questions as a design tree: every decision branches into the decisions that hang off it.
 2. Ask in rounds. A round is the frontier: every question whose prerequisites are already settled. Number each question, give your recommended answer under it, and word it so "yes" accepts the recommendation. A question that depends on another one still open belongs to a later round.
-3. Find facts yourself. When a question needs a fact from the code, the filesystem, or a tool, look it up (or send a subagent) instead of asking. Decisions belong to the user: put each one to them and wait.
+3. Find facts yourself. When a question needs a fact from the code, the filesystem, or a tool, look it up (or send a subagent with a fresh context window) instead of asking. Decisions belong to the user: put each one to them and wait.
 4. After each round, apply the steps below: challenge terms, update GLOSSARY.md inline, and offer an ADR when a decision meets the bar.
 5. Stop when the frontier is empty and nothing is silently assumed. Do not act on the result until the user confirms you have reached a shared understanding.
 

@@ -45,7 +45,7 @@ When the user asks to be grilled, interviewed, or to stress-test their thinking,
 1. Map the decisions as a tree: each decision branches into the decisions that depend on it.
 2. Ask in rounds. A round is the frontier: every open decision whose prerequisites are already settled. Number each question, give your recommended answer under it, and word it so "yes" accepts the recommendation. Then wait for answers.
 3. A question that depends on another question still open in this round belongs to a later round.
-4. Facts are your job, decisions are the user's. Look up anything the repository, docs, or tools can answer instead of asking. While a lookup runs, ask the rest of the frontier; only questions downstream of it wait.
+4. Facts are your job, decisions are the user's. Look up anything the repository, docs, or tools can answer instead of asking, through a subagent with a fresh context window where the harness has one. While a lookup runs, ask the rest of the frontier; only questions downstream of it wait.
 5. Recompute the frontier after each round. Finish when it is empty: every branch visited, nothing silently assumed. Do not act on the result until the user confirms you share one understanding.
 
 ## Stop when

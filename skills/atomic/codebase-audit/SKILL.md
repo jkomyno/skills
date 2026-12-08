@@ -84,7 +84,7 @@ Look for deepening opportunities: refactors that turn shallow modules into deep 
 
 1. Scope first. Take the direction the user named. Otherwise walk back the commit history to find hot spots and look there first; widen only if changes are scattered.
 2. Read `GLOSSARY.md` and ADRs for the area. Do not re-litigate an ADR unless the friction is real enough to reopen it, and then say so on the candidate.
-3. Explore and note friction: one concept spread across many small modules, interfaces nearly as complex as their implementation, pure functions extracted for tests while bugs hide in the calls, coupling that leaks across module boundaries, code that is hard to test through its interface.
+3. Explore organically, through a subagent with a fresh context window where the harness has one, and note friction: one concept spread across many small modules, interfaces nearly as complex as their implementation, pure functions extracted for tests while bugs hide in the calls, coupling that leaks across module boundaries, code that is untested or hard to test through its interface.
 4. Apply the deletion test to each suspect: would deleting it concentrate complexity or only move it? "Concentrates" is the signal.
 5. Present each candidate with files, problem, proposed change, benefits, and a strength of Strong, Worth exploring, or Speculative, and name a top recommendation. When the user wants a visual report, follow [the HTML report format](references/html-report.md).
 6. Do not propose interfaces yet. Ask which candidate to explore, then interview the user about it with the grill mode of `review-plan`. Add new domain terms to `GLOSSARY.md` as they settle, and offer an ADR when the user rejects a candidate for a reason a future audit would need.

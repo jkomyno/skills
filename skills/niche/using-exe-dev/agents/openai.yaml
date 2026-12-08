@@ -1,5 +1,0 @@
-interface:
-  display_name: "Using exe.dev"
-  short_description: "Operate exe.dev VMs over SSH; point at the docs"
-policy:
-  allow_implicit_invocation: false

@@ -10,7 +10,7 @@
 
 ### What was adapted
 
-- Copied from the dotfiles vendored snapshot of this skill, which predates the commit above.
+- Synced with upstream at the commit above on 2026-12-08, including the later fresh-context subagent, bounded-context, glossary-bolding, and ADR-replacement guidance.
 - Kept the glossary, the deep-versus-shallow principles, and the testability guidance verbatim.
 - Moved DEEPENING.md and DESIGN-IT-TWICE.md to references/ and fixed their links.
 - Rewrote the description for trigger accuracy and pointed pure reshaping work at safe-refactor.

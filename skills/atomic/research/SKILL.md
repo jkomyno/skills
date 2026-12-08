@@ -8,7 +8,7 @@ metadata:
   keywords: citations, sources, look up, documentation, source of truth
 ---
 
-Spin up a **background agent** to do the research, so you keep working while it reads. Where the harness has no background agents, do the same job inline.
+Spin up a **background agent** to do the research, so you keep working while it reads. Start it with a fresh context window. Where the harness has no background agents, do the same job inline.
 
 Its job:
 
