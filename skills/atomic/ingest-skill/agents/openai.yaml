@@ -1,0 +1,5 @@
+interface:
+  display_name: "Ingest Skill"
+  short_description: "Stage, review, attribute, then accept or reject a skill"
+policy:
+  allow_implicit_invocation: false

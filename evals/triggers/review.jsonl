@@ -1,0 +1,12 @@
+{"prompt":"can you look over my changes before I merge","router":"review","skill":"review-diff"}
+{"prompt":"anything wrong with PR 482?","router":"review","skill":"review-diff"}
+{"prompt":"sanity check the diff on feature/billing, I'm nervous about it","router":"review","skill":"review-diff"}
+{"prompt":"give me a code review of my last 3 commits","router":"review","skill":"review-diff"}
+{"prompt":"does the migration in this PR look safe to run on prod","router":"review","skill":"review-diff"}
+{"prompt":"here's my plan for moving us off heroku, poke holes in it","router":"review","skill":"review-plan"}
+{"prompt":"is this rollout plan sane? three phases, starts monday","router":"review","skill":"review-plan"}
+{"prompt":"read docs/design.md and tell me what could go wrong","router":"review","skill":"review-plan"}
+{"prompt":"before I start building, what am I missing in this approach","router":"review","skill":"review-plan"}
+{"prompt":"review my plan to add rate limiting, I already started a branch but haven't pushed anything","router":"review","skill":"review-plan"}
+{"prompt":"is this ready to ship?","router":"review"}
+{"prompt":"need a second pair of eyes on this before it goes out","router":"review"}

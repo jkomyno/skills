@@ -1,0 +1,5 @@
+interface:
+  display_name: "Debug Loop"
+  short_description: "Reproduce, hypothesise, shrink, fix the cause, keep a test"
+policy:
+  allow_implicit_invocation: false

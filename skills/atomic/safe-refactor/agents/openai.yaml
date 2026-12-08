@@ -1,0 +1,5 @@
+interface:
+  display_name: "Safe Refactor"
+  short_description: "Behaviour-preserving change in small verified steps"
+policy:
+  allow_implicit_invocation: false

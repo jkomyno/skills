@@ -1,0 +1,5 @@
+interface:
+  display_name: "Plain Prose"
+  short_description: "Lead with the point, cut filler, keep every fact"
+policy:
+  allow_implicit_invocation: false

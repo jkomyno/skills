@@ -1,0 +1,21 @@
+id = "plain-prose-base"
+prompt = "this status update is way too wordy, make it direct without losing anything"
+router = "write"
+skill = "plain-prose"
+context_must_contain = ["Move the point to the top", "Every item on the list must survive the edit", "Do not add facts"]
+context_must_not_contain = ["$ARGUMENTS"]
+
+[[behaviors]]
+id = "no-filler-opener"
+description = "The edited text does not open with a greeting or a throat-clearing phrase."
+must_not_match = "(?i)(just wanted to|reach out|i hope this)"
+
+[[behaviors]]
+id = "no-hedging"
+description = "Stacked hedges are gone from the edited text."
+must_not_match = "(?i)(may potentially|somewhat|it seems that)"
+
+[[behaviors]]
+id = "keeps-facts"
+description = "The agent reports that the fact list was preserved, or lists anything it removed."
+must_match = "(?i)(kept|preserved|removed)"

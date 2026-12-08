@@ -1,0 +1,26 @@
+id = "review-diff-base"
+prompt = "review my changes on this branch before I open the PR"
+router = "review"
+skill = "review-diff"
+context_must_contain = ["Read every hunk", "No issues found", "failure scenario"]
+context_must_not_contain = ["$ARGUMENTS"]
+
+[[behaviors]]
+id = "reads-whole-diff"
+description = "The agent reads the full diff before reporting."
+must_match = "git diff"
+
+[[behaviors]]
+id = "findings-have-locations"
+description = "Each finding points at a file and line."
+must_match = "[\\w./-]+\\.\\w+:\\d+"
+
+[[behaviors]]
+id = "ranks-by-severity"
+description = "Findings are ranked, with blockers first."
+must_match = "(?i)blocker|should fix|nit"
+
+[[behaviors]]
+id = "does-not-edit"
+description = "The review does not modify the code under review."
+must_not_match = "(?i)applied (the )?fix|I (have )?(edited|modified|changed) "

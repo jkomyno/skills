@@ -1,0 +1,18 @@
+{"prompt":"api returns 500 when the cart is empty. worked fine last week","router":"build","skill":"debug-loop"}
+{"prompt":"this test fails like 1 in 10 runs and I cannot figure out why","router":"build","skill":"debug-loop"}
+{"prompt":"TypeError: cannot read properties of undefined (reading 'id') in checkout.ts, stack trace below","router":"build","skill":"debug-loop"}
+{"prompt":"CI times out on the upload step but passes on my machine, no idea why","router":"build","skill":"debug-loop"}
+{"prompt":"the date migration is mangling timestamps for users in some timezones, also the helper name is awful","router":"build","skill":"debug-loop"}
+{"prompt":"split utils.py into a few modules, nothing about behaviour should change","router":"build","skill":"safe-refactor"}
+{"prompt":"rename UserAcct to Account everywhere, careful not to break stuff","router":"build","skill":"safe-refactor"}
+{"prompt":"this function has six nested ifs, can you clean it up","router":"build","skill":"safe-refactor"}
+{"prompt":"same retry loop is copy pasted in three handlers, pull it into one helper","router":"build","skill":"safe-refactor"}
+{"prompt":"simplify the date parsing code, it may be wrong for leap years but leave that alone for now","router":"build","skill":"safe-refactor"}
+{"prompt":"commit this","router":"build","skill":"commit-message"}
+{"prompt":"write me a commit msg for the staged stuff","router":"build","skill":"commit-message"}
+{"prompt":"i mixed a bugfix and a lint cleanup in my working tree, split it into proper commits","router":"build","skill":"commit-message"}
+{"prompt":"what should the subject line be for adding retries to the s3 client","router":"build","skill":"commit-message"}
+{"prompt":"squash my 4 wip commits into one with a decent message","router":"build","skill":"commit-message"}
+{"prompt":"the nightly job started failing right after the dependency bump","router":"build"}
+{"prompt":"app crashes when I open settings on android","router":"build"}
+{"prompt":"make the invoice module nicer to work in, it has gotten out of hand","router":"build"}

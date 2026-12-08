@@ -1,0 +1,5 @@
+interface:
+  display_name: "Author Skill"
+  short_description: "Write or revise a skill and its evals in this repo"
+policy:
+  allow_implicit_invocation: false

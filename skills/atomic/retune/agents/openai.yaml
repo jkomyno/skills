@@ -1,0 +1,5 @@
+interface:
+  display_name: "Retune"
+  short_description: "Prune the corpus one proposal at a time"
+policy:
+  allow_implicit_invocation: false

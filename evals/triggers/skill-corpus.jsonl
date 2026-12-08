@@ -1,0 +1,16 @@
+{"prompt":"i want a new skill for writing changelogs in this repo","router":"skill-corpus","skill":"author-skill"}
+{"prompt":"how do I add a skill here, what do I need besides SKILL.md","router":"skill-corpus","skill":"author-skill"}
+{"prompt":"my new skill never triggers, the description must be bad, fix it","router":"skill-corpus","skill":"author-skill"}
+{"prompt":"create a skill about safe database migrations and put it in the right tier","router":"skill-corpus","skill":"author-skill"}
+{"prompt":"there's a skill on github for api design, grab it and add it to ours","router":"skill-corpus","skill":"ingest-skill"}
+{"prompt":"i downloaded a skill folder to ~/Downloads/tdd, bring it into the corpus","router":"skill-corpus","skill":"ingest-skill"}
+{"prompt":"what's sitting in staging? accept the one called api-design","router":"skill-corpus","skill":"ingest-skill"}
+{"prompt":"reject the staged skill, the upstream has no license","router":"skill-corpus","skill":"ingest-skill"}
+{"prompt":"this third party skill is 600 lines, shrink it and put it in our repo","router":"skill-corpus","skill":"ingest-skill"}
+{"prompt":"the corpus feels bloated, what can we delete","router":"skill-corpus","skill":"retune"}
+{"prompt":"run the cleanup pass over old skills","router":"skill-corpus","skill":"retune"}
+{"prompt":"which skills haven't been touched in months? prune them","router":"skill-corpus","skill":"retune"}
+{"prompt":"apply proposal 3 from the report","router":"skill-corpus","skill":"retune"}
+{"prompt":"two skills seem to overlap, merge them","router":"skill-corpus","skill":"retune"}
+{"prompt":"what does the linter say about my skills","router":"skill-corpus"}
+{"prompt":"explain how this skills repo is organised","router":"skill-corpus"}

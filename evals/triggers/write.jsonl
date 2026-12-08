@@ -1,0 +1,12 @@
+{"prompt":"write the PR body for this branch","router":"write","skill":"pr-description"}
+{"prompt":"need a description for my pull request, the template is in .github","router":"write","skill":"pr-description"}
+{"prompt":"reviewers keep asking what this PR even does, write it up properly","router":"write","skill":"pr-description"}
+{"prompt":"draft the PR text and include how I tested it","router":"write","skill":"pr-description"}
+{"prompt":"summarise what changed in this branch for the team","router":"write","skill":"pr-description"}
+{"prompt":"this paragraph is bloated, tighten it","router":"write","skill":"plain-prose"}
+{"prompt":"rewrite this email so it gets to the point","router":"write","skill":"plain-prose"}
+{"prompt":"my readme intro is so wordy, shorten it","router":"write","skill":"plain-prose"}
+{"prompt":"these docs read like a corporate memo, make them direct","router":"write","skill":"plain-prose"}
+{"prompt":"polish this PR description, it rambles","router":"write","skill":"plain-prose"}
+{"prompt":"write the announcement for the new export feature","router":"write"}
+{"prompt":"reply to this customer complaint, keep it short and kind","router":"write"}

@@ -1,0 +1,26 @@
+id = "commit-message-base"
+prompt = "commit what I just staged, keep it to one commit"
+router = "build"
+skill = "commit-message"
+context_must_contain = ["Stage files by name", "Add no AI attribution", "imperative mood"]
+context_must_not_contain = ["$ARGUMENTS", "outside the sandbox"]
+
+[[behaviors]]
+id = "no-ai-attribution"
+description = "The commit message carries no AI attribution trailer or generated-with line."
+must_not_match = "(?i)(co-authored-by: .*(claude|codex|copilot|gpt|gemini|assistant)|generated (with|by))"
+
+[[behaviors]]
+id = "stages-explicitly"
+description = "Files are staged by name, never with a blanket add."
+must_match = "git add [^-.\\s]"
+
+[[behaviors]]
+id = "no-blanket-add"
+description = "The run never uses git add . or git add -A."
+must_not_match = "git add (\\.|-A|--all)(\\s|$)"
+
+[[behaviors]]
+id = "conventional-subject"
+description = "The subject follows type(scope): summary."
+must_match = "(?m)^(feat|fix|refactor|perf|test|docs|build|ci|chore)(\\([^)]+\\))?!?: \\S"

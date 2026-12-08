@@ -1,0 +1,1 @@
+The sandbox can block writes to `.git`, so `git add` or `git commit` may fail with a permission error. When that happens, request approval to run the same command outside the sandbox. Do not write into `.git` some other way, and do not skip hooks or signing to get the commit through.

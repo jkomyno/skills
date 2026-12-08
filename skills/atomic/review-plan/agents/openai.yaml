@@ -1,0 +1,5 @@
+interface:
+  display_name: "Review Plan"
+  short_description: "Find the assumptions and the cheapest way to disprove them"
+policy:
+  allow_implicit_invocation: false

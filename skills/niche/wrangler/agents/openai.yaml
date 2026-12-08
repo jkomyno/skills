@@ -1,0 +1,5 @@
+interface:
+  display_name: "Wrangler"
+  short_description: "Use the wrangler CLI safely: check, dry-run, then deploy"
+policy:
+  allow_implicit_invocation: false

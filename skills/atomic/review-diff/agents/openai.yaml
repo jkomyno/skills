@@ -1,0 +1,5 @@
+interface:
+  display_name: "Review Diff"
+  short_description: "Read the whole diff, rank findings by severity"
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Commit Message"
+  short_description: "Conventional Commits with a why, staged by name"
+policy:
+  allow_implicit_invocation: false

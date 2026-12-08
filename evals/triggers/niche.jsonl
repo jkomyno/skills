@@ -1,0 +1,5 @@
+{"prompt":"wrangler deploy fails with a 10021 error","skill":"wrangler","niche":true}
+{"prompt":"push my worker to prod","skill":"wrangler","niche":true}
+{"prompt":"wrangler says I'm not logged in, which cloudflare account am I even on","skill":"wrangler","niche":true}
+{"prompt":"tail the logs of my worker and tell me what's failing","skill":"wrangler","niche":true}
+{"prompt":"i want to try the deploy first without actually shipping","skill":"wrangler","niche":true}
