@@ -34,6 +34,9 @@ HARNESS_KEYS = ("disable-model-invocation", "argument-hint")
 KEY_ORDER = ("name", "description", "license", "compatibility", "allowed-tools",
              "argument-hint", "disable-model-invocation", "metadata")
 ORIGINS = ("original", "adapted")
+# CLAUDE.md, AGENTS.md and GEMINI.md are loaded by harnesses as instructions
+# wherever they appear, and macOS and Windows do not distinguish case.
+RESERVED_ADDENDUM_STEMS = ("claude", "agents", "gemini")
 
 DEFAULT_CONFIG: dict = {
     "corpus": {
@@ -70,7 +73,7 @@ class FrontmatterError(ValueError):
 
 
 _KEY_RE = re.compile(r"^([A-Za-z0-9_][A-Za-z0-9_./-]*):(?:[ \t]+(.*))?$")
-_PLAIN_SAFE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.,/()+'-]*$")
+_PLAIN_SAFE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 _.,/()+'-]*")
 _RESERVED_PLAIN = {"true", "false", "null", "yes", "no", "on", "off", "~"}
 _INDICATORS = "&*!%@|>" + chr(96)
 
@@ -266,7 +269,7 @@ def _split_inline(inner: str) -> list[str]:
     return [item for item in items if item]
 
 
-def _emit_scalar(value) -> str:
+def _emit_scalar(value, *, in_list: bool = False) -> str:
     if value is True:
         return "true"
     if value is False:
@@ -275,10 +278,11 @@ def _emit_scalar(value) -> str:
         return '""'
     text = str(value)
     plain = (
-        _PLAIN_SAFE_RE.match(text)
+        _PLAIN_SAFE_RE.fullmatch(text)
         and text.lower() not in _RESERVED_PLAIN
         and not text.endswith(" ")
         and not re.fullmatch(r"[0-9.+-]+", text)
+        and not (in_list and "," in text)
     )
     return text if plain else json.dumps(text, ensure_ascii=False)
 
@@ -297,7 +301,7 @@ def _emit_mapping(data: dict, depth: int) -> list[str]:
             lines.append(f"{pad}{key}:")
             lines.extend(_emit_mapping(value, depth + 1))
         elif isinstance(value, list):
-            lines.append(f"{pad}{key}: [{', '.join(_emit_scalar(v) for v in value)}]")
+            lines.append(f"{pad}{key}: [{', '.join(_emit_scalar(v, in_list=True) for v in value)}]")
         else:
             lines.append(f"{pad}{key}: {_emit_scalar(value)}")
     return lines
@@ -801,7 +805,11 @@ def validate(corpus: Corpus) -> list[Problem]:
 
 
 def _check_addendum(addendum: Addendum, harness: str, config: Config, err) -> None:
-    if config.harnesses and harness not in config.harnesses:
+    if harness.lower() in RESERVED_ADDENDUM_STEMS:
+        err("addendum", addendum.source,
+            f"{harness}.md is read as an agent memory file on case-insensitive filesystems; "
+            "name the file after the harness id (for example claude-code.md)")
+    elif config.harnesses and harness not in config.harnesses:
         err("addendum", addendum.source,
             f"unknown harness {harness!r}; known: {sorted(config.harnesses)}")
     if not addendum.text:

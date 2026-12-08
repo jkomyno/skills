@@ -52,9 +52,9 @@ CREATE TABLE views (
 
 def notes_column(harness: str) -> str:
     """FTS column holding one harness's addenda text."""
-    if not re.fullmatch(r"[a-z0-9_]+", harness):
-        raise ValueError(f"harness id {harness!r} must match [a-z0-9_]+")
-    return f"notes_{harness}"
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", harness):
+        raise ValueError(f"harness id {harness!r} must be lowercase letters, digits and hyphens")
+    return f"notes_{harness.replace('-', '_')}"
 
 
 def fts_columns(corpus: Corpus) -> list[str]:

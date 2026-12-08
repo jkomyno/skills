@@ -7,7 +7,9 @@
 #   "nest"         no hide flag exists; compose places hidden skills one
 #                  directory below the discovery depth
 
-[claude]
+# The id is not "claude": on a case-insensitive filesystem addenda/claude.md is
+# CLAUDE.md, which Claude Code loads as project memory.
+[claude-code]
 name = "Claude Code"
 hide = "frontmatter"
 invoke = "/{name}"
