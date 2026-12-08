@@ -14,14 +14,14 @@ Find what will break before it ships, and report it so the author can act on it.
 
 ## Steps
 
-1. Get the whole diff, for example `git diff main...HEAD` or the pull request's changed files. List the files first. Read every hunk; do not sample.
+1. Get the whole diff, for example `git diff main...HEAD`, or `gh pr view` and `gh pr diff` for a pull request. List the files first. Read every hunk; do not sample.
 2. For each changed function, read its callers and the code around the hunk. A diff hides what the change interacts with.
 3. State the intent of the change in one sentence, from the title or description. Judge the diff against that intent.
-4. First pass, correctness: wrong conditions, off-by-one, empty or null input, unhandled errors, races, leaked resources, injection, missing authorization checks, data loss, irreversible migrations.
-5. Second pass, regressions: callers of changed signatures, altered defaults, removed behaviour, changed output formats, slower hot paths.
+4. First pass, correctness: wrong conditions, off-by-one, empty or null input, unhandled or swallowed errors (`catch {}`, errors without the triggering context), races, leaked resources, injection, missing authorization checks, data loss, irreversible migrations. Give new input parsers, shell-outs, file writes, and credential handling a careful pass of their own.
+5. Second pass, regressions: callers of changed signatures and removed exports or flags, altered defaults, removed behaviour, changed output formats, hidden coupling where this change silently needs a change elsewhere, and performance traps such as N+1 queries, synchronous I/O on a hot path, or unbounded growth.
 6. Third pass, tests: is the new behaviour tested? Would a test fail if the change were reverted? Are there assertions that cannot fail?
-7. Fourth pass, scope: unrelated edits, debug leftovers, dead code, refactors nobody asked for.
-8. Write the report.
+7. Fourth pass, scope and slop: unrelated edits, debug leftovers, dead code, refactors nobody asked for, naming that drifts from the surrounding conventions, comments that restate the code, defensive checks for cases that cannot happen, and broad types where a real type exists.
+8. Merge findings that share one cause, then write the report.
 
 ## Report format
 
@@ -32,7 +32,9 @@ Rank findings: blocker, should fix, nit. Each finding has:
 - A concrete failure scenario: "When `items` is empty, line 42 reads `items[0]` and the handler crashes."
 - The smallest fix.
 
-If you cannot describe a scenario, ask it as a question instead of asserting a bug.
+Quote the line you mean. If you cannot describe a scenario, ask it as a question instead of asserting a bug.
+
+Calibrate severity honestly. If everything is a blocker, the calibration is broken; if everything is a nit, the review was not done. Skip what the project's linter and formatter already catch, and "I would have written it differently" is not a finding. No praise without specifics.
 
 When nothing is wrong, say "No issues found" and list what you checked. Do not invent nits to look thorough.
 
