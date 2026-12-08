@@ -10,9 +10,15 @@ python3 scripts/skills_cli.py eval --json --save   # archive the run under data/
 
 ## What is measured, and what is not
 
-The evals are deterministic. They rank skills with the same BM25 index that `route` uses, so they cost nothing and cannot flake. They measure whether the words in a skill's name, description, and body separate it from its neighbours for the prompts it should answer.
+The evals are deterministic. They rank skills exactly as `route` does, so they cost nothing and cannot flake. They measure whether the words in a skill's name, description, and body separate it from its neighbours for the prompts it should answer.
 
 They do not measure what a model in a harness actually picks. A router that scores well here can still be ignored by a model, and the reverse. Treat a passing score as "the corpus is not confusing itself", and treat a failing score as a real defect in a description. Model-in-the-loop runs plug in through transcripts (below).
+
+## How ranking works
+
+FTS5 finds the skills that share a term with the prompt. They are ordered by coverage: how many distinct prompt terms appear in the skill's name, description, tags, or keywords (name and description only when ranking routers, since that is all a model is shown). Matches in the name break ties, then BM25.
+
+BM25 alone is not trusted with the order. In a corpus of a few dozen skills its term weights are unstable: a word that several skills share, such as "commit", earns almost nothing even in a skill's name, and a long body wins on incidental words. On two sets of 80 prompts written without sight of the skills, coverage-first ranking raised skill Hit@1 from 57.5% to 77.5% and 82.5%.
 
 ## Trigger evals
 
@@ -68,6 +74,10 @@ must_match = "git add [^-.]"
 Graded without a model: the router wins, the skill is in the top three and routed by that router, and the composed text of router plus skill satisfies `context_must_contain` and `context_must_not_contain`.
 
 Graded only with a transcript: each `[[behaviors]]` entry is a regular expression checked against `<dir>/<id>.txt` or `<dir>/<id>.md` when you pass `--transcripts <dir>`. Produce those files from real agent runs in whatever harness you like. Without a transcript, behaviors are reported as skipped, never as passed.
+
+## Blind sets
+
+`evals/triggers/blind-1.jsonl` and `blind-2.jsonl` were written from a one-line statement of each job, by an author who could not read the skills. They are the honest numbers: prompts written next to a description drift toward its wording. Never edit a blind case to make it pass, and never mine one for keywords. When you add a skill, have someone who has not read it write its blind cases.
 
 ## Adding evals when you add or change a skill
 

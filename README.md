@@ -49,26 +49,26 @@ $ python3 scripts/skills_cli.py lint
 checked 15 skills (4 routers, 10 atomic, 1 niche), 0 errors, 0 warnings
 
 $ python3 scripts/skills_cli.py route "look over my branch before I merge" -k 3
- 1     6.21  atomic   review-diff     Review a diff, branch, recent commits, or pull request that exists: read every hunk,...  (via review)
-                      skills/atomic/review-diff/SKILL.md
- 2     5.26  routers  review          Choose the skill for judging work before it ships: a code diff, branch, recent commit...
-                      skills/routers/review/SKILL.md
- 3     2.28  atomic   commit-message  Write a Conventional Commits message for the staged change: imperative subject, a bod...  (via build)
-                      skills/atomic/commit-message/SKILL.md
+ 1   4   5.55  atomic   review-diff     Review a diff, branch, recent commits, or pull request that exists: read every hunk,...  (via review)
+                        skills/atomic/review-diff/SKILL.md
+ 2   3   4.68  routers  review          Choose the skill for judging work before it ships: a code diff, branch, recent commit...
+                        skills/routers/review/SKILL.md
+ 3   3   3.33  atomic   pr-description  Write a pull request description: what changed, why, how it was verified with evidenc...  (via write)
+                        skills/atomic/pr-description/SKILL.md
 
 $ python3 scripts/skills_cli.py route "deploy my worker" --niche -k 1
- 1     0.00  niche    wrangler  Use the Cloudflare wrangler CLI for Workers without breaking anything: check the inst...
-                      skills/niche/wrangler/SKILL.md
+ 1   2   0.00  niche    wrangler  Use the Cloudflare wrangler CLI for Workers without breaking anything: check the inst...
+                        skills/niche/wrangler/SKILL.md
 
 $ python3 scripts/skills_cli.py eval
-trigger evals: 63 cases
-router Hit@1   94.8%  n=58   bar 90%
-skill Hit@1    81.5%  n=54   bar 70%
-skill Hit@3    94.4%  n=54   bar 90%
+trigger evals: 223 cases
+router Hit@1   93.1%  n=58   bar 90%
+skill Hit@1    81.8%  n=214  bar 70%
+skill Hit@3    96.7%  n=214  bar 90%
 ...
 ```
 
-Python 3.11 or newer is the only requirement. `make check` runs everything CI runs; the tests and ruff need [uv](https://docs.astral.sh/uv/).
+The two numbers before each tier are coverage (prompt terms the skill's name, description, tags, or keywords contain) and the BM25 score that breaks ties. Python 3.11 or newer is the only requirement. `make check` runs everything CI runs; the tests and ruff need [uv](https://docs.astral.sh/uv/).
 
 ## Install into a harness
 
@@ -109,7 +109,7 @@ All through `python3 scripts/skills_cli.py <command>`.
 | --- | --- |
 | `lint` | Validates every skill: strict frontmatter, tier rules, routes, links, niche leaks. |
 | `index` | Rebuilds the SQLite FTS5 index in `data/skills.db`. Other commands rebuild it themselves when it is stale. |
-| `route "<prompt>"` | Ranks skills for a prompt with BM25. `--niche` searches the niche index, `--harness` includes that harness's addenda. |
+| `route "<prompt>"` | Ranks skills for a prompt by how many of its terms each skill covers, with BM25 breaking ties. `--niche` searches the niche index, `--harness` includes that harness's addenda. |
 | `audit` | Scores every pair of skills for overlap and writes an HTML report. |
 | `eval` | Runs trigger and case evals against the bars in `skills.toml`. |
 | `compose` | Writes the view one harness loads. |
@@ -132,7 +132,7 @@ Hidden skills carry both flags in the repository, so they are hidden wherever a 
 
 ## Evals
 
-The evals are deterministic: they rank skills with the same BM25 index `route` uses. They cost nothing, cannot flake, and catch a corpus that confuses itself, such as two descriptions fighting over one prompt or a skill no prompt reaches.
+The evals are deterministic: they rank skills exactly as `route` does, and include two prompt sets written without sight of the skills. They cost nothing, cannot flake, and catch a corpus that confuses itself, such as two descriptions fighting over one prompt or a skill no prompt reaches.
 
 They do not tell you what a model in a harness will pick. For that, case files carry behavior checks that are graded against transcripts of real runs when you supply them, and reported as skipped when you do not. See [docs/evals.md](docs/evals.md).
 
@@ -159,7 +159,7 @@ Plus one niche skill, `wrangler`, as the worked example of an on-demand skill, a
 
 - **Model-in-the-loop evals.** The transcript hook exists; a runner that produces transcripts does not.
 - **A statistical noise floor for retune.** Retune reads saved eval runs for a trend, and stops there.
-- **Embeddings.** Overlap is TF-IDF and routing is BM25. Both are replaceable behind their functions if the corpus outgrows them.
+- **Embeddings.** Overlap is TF-IDF and routing is lexical, so a prompt that shares no word with a skill's name, description, or keywords cannot reach it. Both are replaceable behind their functions.
 
 ## Contributing
 

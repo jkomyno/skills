@@ -1,0 +1,80 @@
+{"prompt":"pytest tests/test_billing.py::test_proration passes locally but fails on CI about 1 in 5 runs. no idea why, help me nail it down","skill":"debug-loop"}
+{"prompt":"the server just hangs after the 3rd request. no error in logs, CPU at 0%. started happening after monday's deploy","skill":"debug-loop"}
+{"prompt":"TypeError: Cannot read properties of undefined (reading 'map') on the dashboard page, only when you refresh while logged in","skill":"debug-loop"}
+{"prompt":"our nightly import job used to take 4 minutes and now it takes 40. nothing in the code changed that I can see, figure out what","skill":"debug-loop"}
+{"prompt":"so I've got this Rust service, it's been running fine for months, and my colleague Marta upgraded tokio last week (also she moved desks, long story) and now it randomly panics with 'there is no reactor running' when we hit the /export endpoint. we use axum and a spawn_blocking somewhere. can you track it down and fix it","skill":"debug-loop"}
+{"prompt":"the totals on the invoice PDF are off by one cent sometimes. e.g. 19.99 * 3 gives 59.96. fix pls","skill":"debug-loop"}
+{"prompt":"app crashs on start with segfault only in release build, debug is fine. i dont understand","skill":"debug-loop"}
+{"prompt":"docker compose up works for everyone except me, the api container exits with code 137 after ~30 sec","skill":"debug-loop"}
+{"prompt":"split utils.ts into smaller modules, but absolutely nothing about behaviour should change","skill":"safe-refactor"}
+{"prompt":"this 600 line function in checkout.py is unreadable. break it up into pieces. tests are green now and must stay green","skill":"safe-refactor"}
+{"prompt":"rename the User model's `acct_id` to `account_id` everywhere, including the serializers and the migrations helper, without changing what the API returns","skill":"safe-refactor"}
+{"prompt":"clean up the data-access layer: it's got copy-pasted queries in 9 places. I want one helper but the SQL emitted has to stay byte-identical","skill":"safe-refactor"}
+{"prompt":"Please to move the validation logic out of the controller into own service class. The outputs must be same like before, I only want better structure.","skill":"safe-refactor"}
+{"prompt":"we have three different retry wrappers that do basically the same thing. collapse them into one, keep the timings and error types exactly as they are today, and do it in small steps so I can bisect if something breaks","skill":"safe-refactor"}
+{"prompt":"convert these callback-style fs functions to async/await. no functional change intended, just modernise","skill":"safe-refactor"}
+{"prompt":"the Button component has like 14 boolean props and nested ternaries everywhere. reshape it into variants — rendered DOM and class names should be identical afterwards, snapshot tests are my safety net","skill":"safe-refactor"}
+{"prompt":"i've staged the changes, write me the commit message","skill":"commit-message"}
+{"prompt":"what should I call this commit? added rate limiting middleware and a config flag to turn it off","skill":"commit-message"}
+{"prompt":"I've been hacking all afternoon and my working tree has a mix of a bugfix for the date parser, a dependency bump, and some README typos. help me group this into sensible commits with messages","skill":"commit-message"}
+{"prompt":"give me a conventional commit for what's in `git diff --cached`","skill":"commit-message"}
+{"prompt":"need a good commit msg. changed the retry from 3 to 5 and fixed the off-by-one in pagination, also removed dead code in auth.go","skill":"commit-message"}
+{"prompt":"stagged everyting, can you phrase the commit for me? its mostly renaming files under src/legacy","skill":"commit-message"}
+{"prompt":"my last 40 minutes of changes are one giant blob. can you propose how to cut it into atomic commits and word each one so the history reads well","skill":"commit-message"}
+{"prompt":"commit title + body for the staged stuff please, the body should explain why we dropped the cache not what the diff shows","skill":"commit-message"}
+{"prompt":"can you look over my branch before I merge it into main? anything scary?","skill":"review-diff"}
+{"prompt":"review PR 482 for bugs","skill":"review-diff"}
+{"prompt":"go through the last 3 commits and tell me if anything looks off, especially around error handling and concurrency","skill":"review-diff"}
+{"prompt":"I'm about to hit merge on this thing that touches the payment webhook. give it a second pair of eyes — missing tests, races, security stuff, whatever you see","skill":"review-diff"}
+{"prompt":"Could you check my changes in git diff main...HEAD and say me what problems are there before reviewer see it","skill":"review-diff"}
+{"prompt":"my teammate sent a patch that adds a new caching layer to the user lookup and I don't trust it. what's wrong with it?","skill":"review-diff"}
+{"prompt":"sanity check the diff pls. i wrote it at 2am","skill":"review-diff"}
+{"prompt":"look at feat/oauth-refresh vs master. I'm specifically worried it breaks existing sessions, and that the tests only cover the happy path. be harsh","skill":"review-diff"}
+{"prompt":"here's my design doc for moving our monolith's auth to a separate service. poke holes in it before we start building","skill":"review-plan"}
+{"prompt":"before I start coding: the plan is to add a Redis cache in front of Postgres and invalidate on write. am I missing anything?","skill":"review-plan"}
+{"prompt":"can you critique this migration spec? 6 phases, zero downtime supposedly. I want to know what will bite us","skill":"review-plan"}
+{"prompt":"Our team wrote an RFC for the new notification system. Is it realistic, what are the gaps, what did we forget","skill":"review-plan"}
+{"prompt":"I've sketched the architecture for the realtime sync feature (CRDT-based, websockets, offline queue) in PLAN.md. nothing is built yet. tell me where this is going to go wrong","skill":"review-plan"}
+{"prompt":"is this rollout plan safe? we flip the flag for 100% on friday afternoon and watch dashboards","skill":"review-plan"}
+{"prompt":"look at my implementation outline and tell if the order of steps make sense or I should reorder, also if somethink is missing","skill":"review-plan"}
+{"prompt":"the PRD says the export feature should 'be fast and support all formats'. read it and tell me what is underspecified or risky before engineering picks it up","skill":"review-plan"}
+{"prompt":"write the PR body for this branch","skill":"pr-description"}
+{"prompt":"need a description for my pull request. it adds pagination to the /orders endpoint and fixes the N+1 query","skill":"pr-description"}
+{"prompt":"draft what I should put in the PR, reviewers always complain I don't give context. diff is vs main, includes a db migration and a feature flag","skill":"pr-description"}
+{"prompt":"can you fill out our pull request template for these changes? screenshots section can say n/a","skill":"pr-description"}
+{"prompt":"opening a PR in 5 min for the websocket reconnect work. summarize what changed, why, and how I tested it (ran the integration suite and manually killed the network 10 times)","skill":"pr-description"}
+{"prompt":"my PR text is just 'fixes stuff'. rewrite it so a reviewer actually understands the change and the risk","skill":"pr-description"}
+{"prompt":"PR descripton for the branch pls, its a big one, reviewers need to know where to start reading","skill":"pr-description"}
+{"prompt":"I'm submitting upstream to an open source project, they want a clear explanation of the motivation and the tradeoffs. compose the body for the pull request from my commits","skill":"pr-description"}
+{"prompt":"make this email shorter: 'Hi team, I just wanted to reach out and touch base regarding the upcoming deadline, which I believe is coming up quite soon, to see if everyone is on track...'","skill":"plain-prose"}
+{"prompt":"tighten up the intro of my README, it rambles","skill":"plain-prose"}
+{"prompt":"this paragraph in our onboarding doc is way too wordy and confusing, rewrite so a new hire gets it on first read","skill":"plain-prose"}
+{"prompt":"can you edit my Slack message to be less long-winded? I need to tell the team the release is slipping by two days because QA found a blocker, but it came out as a novel","skill":"plain-prose"}
+{"prompt":"Please simplify this text, my English is not so good and the sentences are too complicated: 'The aforementioned procedure shall be undertaken subsequent to the completion of the preliminary verification.'","skill":"plain-prose"}
+{"prompt":"cut the fluff from docs/architecture.md, keep every fact but say it in half the words","skill":"plain-prose"}
+{"prompt":"my cover note to the client sounds pompous and bloated. can u trim it, make it direct and friendly","skill":"plain-prose"}
+{"prompt":"polish up the changelog entries, they're clunky and repeat themselves","skill":"plain-prose"}
+{"prompt":"i want a new skill that teaches the agent how to write database migrations safely. create the SKILL.md","skill":"author-skill"}
+{"prompt":"my skill never gets picked up. I ask for exactly what it does and the agent just ignores it. what's wrong with the frontmatter?","skill":"author-skill"}
+{"prompt":"help me write the instructions file for an agent capability that triages incoming bug reports","skill":"author-skill"}
+{"prompt":"The description I wrote for my deploy-checklist skill is too vague and the router keeps choosing something else. rewrite it so it triggers properly","skill":"author-skill"}
+{"prompt":"make a new skill for our team: whenever someone asks to generate release notes, the agent should follow our format. where do I put it in this repo and what should it contain","skill":"author-skill"}
+{"prompt":"my SKILL.md is 900 lines and the agent seems to get lost halfway. restructure it, move the detail to bundled files, keep the entrypoint lean","skill":"author-skill"}
+{"prompt":"i wrote a skill but it triger only when i say its exact name, never from natural requests. fix?","skill":"author-skill"}
+{"prompt":"turn this long prompt I keep pasting into the chat every morning into a proper reusable skill with a good trigger description","skill":"author-skill"}
+{"prompt":"I found a nice skill on github (https://github.com/someone/agent-skills/tree/main/pdf-forms). bring it into our skills repo","skill":"ingest-skill"}
+{"prompt":"import this third-party skill folder into the repo and make sure the license and credit to the original author are preserved","skill":"ingest-skill"}
+{"prompt":"there's a skill at ~/Downloads/seo-audit that a friend gave me. add it to the collection, he said it's MIT but check","skill":"ingest-skill"}
+{"prompt":"adopt the skill from that open-source repo into ours, keep attribution, adapt the frontmatter to our conventions but don't claim it as ours","skill":"ingest-skill"}
+{"prompt":"can you vendor in anthropic's docx skill? need to record where it came from and under what terms","skill":"ingest-skill"}
+{"prompt":"copy over that community skill for terraform reviews. It has an Apache-2.0 LICENSE file and a NOTICE, don't lose those. also tell me if anything in it conflicts with what we already have","skill":"ingest-skill"}
+{"prompt":"someone shared a zip with 3 skills, I want to pull them into our repository properly, with source links and licenses recorded in the manifest","skill":"ingest-skill"}
+{"prompt":"bring in this skill from a gist, I don't know what license it has, there's none in the gist. what do we do and can it go in?","skill":"ingest-skill"}
+{"prompt":"it's been a few months, time to tidy up the skills repo. prune whatever's dead","skill":"retune"}
+{"prompt":"run the periodic maintenance on our skills collection and apply the fixes it proposes","skill":"retune"}
+{"prompt":"we have a bunch of skills that overlap, merge the ones that do the same thing and drop the redundant ones","skill":"retune"}
+{"prompt":"the audit report flagged some stale and near-duplicate skills. go through its proposals and act on them, log what you changed","skill":"retune"}
+{"prompt":"housekeeping day for the skills repo: look for unused skills, overlapping descriptions, anything that's rotted, and clean it up","skill":"retune"}
+{"prompt":"router keeps confusing two of our skills because their descriptions collide. go over the whole library, see which should be combined or removed and carry it out","skill":"retune"}
+{"prompt":"do the monthly skill library cleanup, but only do the safe mechanical stuff automatically and list the rest for me to decide","skill":"retune"}
+{"prompt":"our skills dir has grown to 60 entries and half are clones of each other. consolidate","skill":"retune"}
