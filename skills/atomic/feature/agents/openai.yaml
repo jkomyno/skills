@@ -1,0 +1,5 @@
+interface:
+  display_name: "Feature"
+  short_description: "Spec, plan, and build a feature in green commits"
+policy:
+  allow_implicit_invocation: false

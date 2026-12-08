@@ -1,0 +1,5 @@
+interface:
+  display_name: "Unlazy"
+  short_description: "Completion gates and ledgers that prove work is done"
+policy:
+  allow_implicit_invocation: false

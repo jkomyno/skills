@@ -1,0 +1,5 @@
+interface:
+  display_name: "Ship It"
+  short_description: "Push, keep the PR green, and finish the release"
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,5 @@
+interface:
+  display_name: "No Slop"
+  short_description: "Remove low-evidence code and install anti-slop lint rules"
+policy:
+  allow_implicit_invocation: false
