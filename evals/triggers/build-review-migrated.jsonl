@@ -1,0 +1,30 @@
+{"prompt":"add a csv export button to the reports page, start with a spec and we'll go from there","router":"build","skill":"feature"}
+{"prompt":"PLAN.md is approved, go ahead and execute it commit by commit","router":"build","skill":"feature"}
+{"prompt":"build the team invites feature properly: spec first, then a commit plan, then the code","router":"build","skill":"feature"}
+{"prompt":"add support for a --dry-run flag to the sync command","router":"build","skill":"feature"}
+{"prompt":"ok ship it, push and get the PR merged","router":"build","skill":"ship-it"}
+{"prompt":"CI is red on my PR again and coderabbit left 12 comments, babysit it until it's mergeable","router":"build","skill":"ship-it"}
+{"prompt":"tag v2.3.0 and publish the package to npm once the release PR is merged","router":"build","skill":"ship-it"}
+{"prompt":"push this branch and open the PR, then keep an eye on the checks","router":"build","skill":"ship-it"}
+{"prompt":"last time you said it was done and half the endpoints were stubs. write gates first and don't stop until every one passes","router":"build","skill":"unlazy"}
+{"prompt":"set up a completion ledger with runnable checks for this migration before you start","router":"build","skill":"unlazy"}
+{"prompt":"this is a big multi-part job, split it into a depth tree and verify every leaf","router":"build","skill":"unlazy"}
+{"prompt":"this module is full of as unknown as casts and Record<string, unknown>, deslop it","router":"build","skill":"no-slop"}
+{"prompt":"install the anti-slop oxlint rules in this repo","router":"build","skill":"no-slop"}
+{"prompt":"the AI wrote a ton of defensive null checks and comments that just repeat the code, strip that out","router":"build","skill":"no-slop"}
+{"prompt":"commit as you go while you work through this, one commit per finished step","router":"build","skill":"commit-message"}
+{"prompt":"checkpoint your progress with small commits, I don't want one giant blob at the end","router":"build","skill":"commit-message"}
+{"prompt":"grill me on this caching design until we agree on every decision","router":"review","skill":"review-plan"}
+{"prompt":"interview me about the auth rewrite, one round of questions at a time","router":"review","skill":"review-plan"}
+{"prompt":"is this PR full of comments that restate the code and swallowed errors? review it","router":"review","skill":"review-diff"}
+{"prompt":"audit this repo and tell me the five things most worth fixing, as plans another agent can pick up","router":"review","skill":"codebase-audit"}
+{"prompt":"where is the tech debt in this codebase? I want a prioritized list, don't change anything","router":"review","skill":"codebase-audit"}
+{"prompt":"find shallow modules in src/ that should be deepened, architecture-wise","router":"review","skill":"codebase-audit"}
+{"prompt":"look for vulnerabilities in our public upload endpoint, especially how files get parsed and stored","router":"review","skill":"security-audit"}
+{"prompt":"do a full security audit of this service and write the report","router":"review","skill":"security-audit"}
+{"prompt":"is the token handling in auth.ts exploitable?","router":"review","skill":"security-audit"}
+{"prompt":"check my changes against my traits before I commit","router":"review","skill":"traits-review"}
+{"prompt":"does this diff follow my personal coding preferences from the trait seeds?","router":"review","skill":"traits-review"}
+{"prompt":"hold this branch up against the house rules I've recorded about how I like code written","router":"review","skill":"traits-review"}
+{"prompt":"pen test the cli: can a crafted config file make it run arbitrary commands?","router":"review"}
+{"prompt":"wrap up this feature: open the pull request and get it merged","router":"build"}
