@@ -1,0 +1,5 @@
+interface:
+  display_name: "Create CLI"
+  short_description: "Spec a CLI: commands, flags, output, errors"
+policy:
+  allow_implicit_invocation: false

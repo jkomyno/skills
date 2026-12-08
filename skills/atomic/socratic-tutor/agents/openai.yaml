@@ -1,0 +1,5 @@
+interface:
+  display_name: "Socratic Tutor"
+  short_description: "Teach to mastery by asking questions"
+policy:
+  allow_implicit_invocation: false

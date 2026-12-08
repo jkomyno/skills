@@ -1,0 +1,5 @@
+interface:
+  display_name: "Agent Harness"
+  short_description: "Design context, perception, tools, and evals"
+policy:
+  allow_implicit_invocation: false

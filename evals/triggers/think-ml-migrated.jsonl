@@ -1,0 +1,34 @@
+{"prompt":"this OrderService has 40 public methods and every caller needs half of them. how should the interface look instead?","router":"think","skill":"codebase-design"}
+{"prompt":"I keep having to mock five classes to test one thing, help me redesign the module boundaries so it is testable","router":"think","skill":"codebase-design"}
+{"prompt":"is this module shallow? feels like a pass-through wrapper around the db client","router":"think","skill":"codebase-design"}
+{"prompt":"sketch three alternative APIs for the payments module and tell me which is deepest","router":"think","skill":"codebase-design"}
+{"prompt":"we use account, user and customer interchangeably in this codebase. help me pin down the terms","router":"think","skill":"domain-modeling"}
+{"prompt":"grill me on this event-sourcing design and write down whatever we decide","router":"think","skill":"domain-modeling"}
+{"prompt":"start a GLOSSARY.md for the billing context","router":"think","skill":"domain-modeling"}
+{"prompt":"we just picked Postgres over Dynamo for the write model, record that decision as an ADR","router":"think","skill":"domain-modeling"}
+{"prompt":"i'm writing a little command line tool for syncing dotfiles, what subcommands and flags should it have","router":"think","skill":"create-cli"}
+{"prompt":"what exit codes and --json output should my deploy command have?","router":"think","skill":"create-cli"}
+{"prompt":"design the help text and argument parsing for a new terminal tool, before I write any code","router":"think","skill":"create-cli"}
+{"prompt":"my coding agent keeps losing track of what it already tried after the context gets compacted. how should the harness handle that?","router":"think","skill":"agent-harness"}
+{"prompt":"designing the tool set for a document QA agent: search, read page, cite. what should each tool return?","router":"think","skill":"agent-harness"}
+{"prompt":"review the loop of our support bot agent: context assembly, tool calls, verification, retries","router":"think","skill":"agent-harness"}
+{"prompt":"research how the Stripe API handles idempotency keys and write it up in docs/","router":"think","skill":"research"}
+{"prompt":"find out from the official docs whether Bun supports node:worker_threads, save notes in the repo","router":"think","skill":"research"}
+{"prompt":"go read the spec and figure out what HTTP 425 is actually for, with sources","router":"think","skill":"research"}
+{"prompt":"we want to migrate the whole monolith to services, way too big for one session. chart it as tickets","router":"think","skill":"wayfinder"}
+{"prompt":"plan this multi-month rewrite as a map of decisions on github issues","router":"think","skill":"wayfinder"}
+{"prompt":"pick up the next ticket on our wayfinder map","router":"think","skill":"wayfinder"}
+{"prompt":"this initiative has too many unknowns to plan in one go, break it into decision tickets we can work through over several sessions","router":"think","skill":"wayfinder"}
+{"prompt":"the landing page looks generic and bland, make it look good","router":"think","skill":"impeccable"}
+{"prompt":"critique the UX of this settings screen: hierarchy, spacing, typography","router":"think","skill":"impeccable"}
+{"prompt":"audit the dashboard for accessibility and responsive issues","router":"think","skill":"impeccable"}
+{"prompt":"the onboarding empty state is boring, add some personality and motion","router":"think","skill":"impeccable"}
+{"prompt":"pick nicer fonts and colors for my portfolio site","router":"think","skill":"impeccable"}
+{"prompt":"how did linear.app make that glowing gradient behind the hero? here is the url","router":"think","skill":"explain-interface"}
+{"prompt":"what stack and styling system is stripe.com built with","router":"think","skill":"explain-interface"}
+{"prompt":"here is a screenshot of a card with a frosted glass effect, how was this built","router":"think","skill":"explain-interface"}
+{"prompt":"how is the text reveal animation on this site done","router":"think","skill":"explain-interface"}
+{"prompt":"teach me how B-trees work, properly, quiz me as we go","router":"think","skill":"socratic-tutor"}
+{"prompt":"I have a databases exam next week, drill me on transactions and isolation levels","router":"think","skill":"socratic-tutor"}
+{"prompt":"tutor me on Rust lifetimes until I actually get it","router":"think","skill":"socratic-tutor"}
+{"prompt":"help me master linear algebra for ML, start by testing what I already know","router":"think","skill":"socratic-tutor"}
