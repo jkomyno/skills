@@ -79,6 +79,19 @@ mise exec -- python scripts/skills_cli.py compose --harness agy --out dist/agy -
 
 Copying skill directories by hand works too. You get the base skills without the harness addenda.
 
+Composed files keep the executable bit of their source, so bundled scripts run in place.
+
+## Private overlay
+
+Skills that should not be public live in a second checkout with the same `skills/<tier>/` layout, plus its own `evals/`. Pass it with `--overlay` (repeatable) or `SKILLS_OVERLAY` (`:`-separated), and every command treats its skills as part of the corpus:
+
+```bash
+mise exec -- python scripts/skills_cli.py --overlay ../skills-private lint
+mise exec -- python scripts/skills_cli.py --overlay ../skills-private compose --harness codex --out ~/.agents/skills
+```
+
+Lint and evals run over the merged corpus, so a name clash or a seventh router fails as it would in one repository. Overlay skills are left out of the public `ATTRIBUTION.md` index. Configuration (`skills.toml`, `harnesses.toml`) and shared addenda come from this repository only.
+
 ## Commands
 
 Run these with `mise exec -- python scripts/skills_cli.py <command>`.

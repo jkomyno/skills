@@ -64,6 +64,10 @@ Put harness-only text in `addenda/<harness>.md` (`claude-code`, `codex`, `pi`, `
 4. **Niche stays out of the general index.** If a skill only matters when one CLI is installed, it belongs in `skills/niche/`.
 5. **Prefer deleting to adding.** Before adding a skill, run `route` and `audit` to find the one it overlaps, and extend that one if it does.
 
+## Private overlay
+
+A private checkout with the same `skills/<tier>/` and `evals/` layout can be layered on this one with `--overlay <dir>` or `SKILLS_OVERLAY`. Its skills follow every rule here and count toward the router limit. Never name an overlay skill in this repository.
+
 ## Working here
 
 - One focused Conventional Commit per meaningful change.

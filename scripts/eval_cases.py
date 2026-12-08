@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 import tomllib
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -155,13 +156,17 @@ def _parse_case(raw: dict, source: str) -> Case:
     )
 
 
-def load_cases(root: Path) -> tuple[list[Case], list[skilllib.Problem]]:
-    """Read every evals/cases/*.toml. Returns (cases, problems); a bad file yields a problem, not a case."""
+def load_cases(root: Path, overlays: Iterable[Path] = ()) -> tuple[list[Case], list[skilllib.Problem]]:
+    """Read every evals/cases/*.toml of the root and each overlay.
+
+    Returns (cases, problems); a bad file yields a problem, not a case.
+    """
     cases: list[Case] = []
     problems: list[skilllib.Problem] = []
     seen: dict[str, str] = {}
-    for path in sorted((root / CASES_DIR).glob("*.toml")):
-        source = path.relative_to(root).as_posix()
+    paths = [(base, p) for base in (root, *overlays) for p in sorted((base / CASES_DIR).glob("*.toml"))]
+    for base, path in paths:
+        source = ("" if base == root else f"{base.name}:") + path.relative_to(base).as_posix()
         try:
             case = _parse_case(tomllib.loads(path.read_text(encoding="utf-8")), source)
             if case.id in seen:

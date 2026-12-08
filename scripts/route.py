@@ -203,7 +203,7 @@ def format_hits(hits: list[Hit]) -> str:
 
 
 def run(args: argparse.Namespace) -> int:
-    corpus = skilllib.load_corpus(args.root)
+    corpus = skilllib.load_from_args(args)
     if args.harness and args.harness not in corpus.config.harnesses:
         raise SystemExit(f"unknown harness {args.harness!r}; known: {sorted(corpus.config.harnesses)}")
     conn = index_skills.open_index(corpus, args.db)

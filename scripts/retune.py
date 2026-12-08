@@ -506,7 +506,7 @@ def apply(corpus: Corpus, proposal: Proposal, *, yes: bool = False, today: datet
     _execute(plan)
     _log(corpus.root, proposal, today or datetime.date.today(), actions)
     print(f"applied {proposal.id}; logged in {LOG_FILE}")
-    remaining = skilllib.errors(skilllib.validate(skilllib.load_corpus(corpus.root)))
+    remaining = skilllib.errors(skilllib.validate(skilllib.load_corpus(corpus.root, corpus.overlays)))
     if remaining:
         print(skilllib.format_problems(remaining))
         print("fix these before committing")
@@ -589,7 +589,7 @@ def _find(corpus: Corpus, proposals: list[Proposal], proposal_id: str) -> Propos
 
 
 def run(args: argparse.Namespace) -> int:
-    corpus = skilllib.load_corpus(args.root)
+    corpus = skilllib.load_from_args(args)
     for key in ("stale_days", "min_cases"):
         value = getattr(args, key)
         if value is not None:

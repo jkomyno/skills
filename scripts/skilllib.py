@@ -11,9 +11,12 @@ import argparse
 import fnmatch
 import hashlib
 import json
+import os
 import re
 import tomllib
+from collections.abc import Iterable
 from dataclasses import dataclass, field
+from dataclasses import replace as _replace
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -449,10 +452,24 @@ class Corpus:
     skills: list[Skill] = field(default_factory=list)
     problems: list[Problem] = field(default_factory=list)  # found while loading
     shared_addenda: dict[tuple[str, str], Addendum] = field(default_factory=dict)
+    overlays: tuple[Path, ...] = ()  # extra checkouts whose skills are layered on root
 
     @property
     def skills_dir(self) -> Path:
         return self.root / "skills"
+
+    @property
+    def roots(self) -> tuple[Path, ...]:
+        return (self.root, *self.overlays)
+
+    def label(self, base: Path) -> str:
+        """Prefix that tells an overlay's paths apart from the root's in reports."""
+        return "" if base == self.root else f"{base.name}:"
+
+    def in_root(self, skill: Skill) -> bool:
+        """True for a skill of the root checkout, False for one from an overlay."""
+        path = skill.path.resolve()
+        return path.is_relative_to(self.root) and not any(path.is_relative_to(o) for o in self.overlays)
 
     def get(self, name: str) -> Skill | None:
         return next((s for s in self.skills if s.name == name), None)
@@ -537,44 +554,29 @@ def load_skill(skill_dir: Path, tier: str, root: Path, *, strict: bool = True) -
     )
 
 
-def load_corpus(root: Path | None = None) -> Corpus:
+def load_corpus(root: Path | None = None, overlays: Iterable[Path] = ()) -> Corpus:
     """Discover every skill under <root>/skills/<tier>/<name>/SKILL.md.
+
+    Each overlay is another checkout with the same skills/<tier>/ layout whose
+    skills are added to the corpus, for example a private repository layered
+    on the public one. Configuration and shared addenda come from root only.
 
     Malformed skills are recorded in corpus.problems rather than raised, so a
     single broken file never hides the rest of the report.
     """
     root = (root or REPO_ROOT).resolve()
-    corpus = Corpus(root=root, config=load_config(root))
-    skills_dir = corpus.skills_dir
-    if not skills_dir.is_dir():
+    resolved = tuple(Path(o).expanduser().resolve() for o in overlays)
+    corpus = Corpus(root=root, config=load_config(root), overlays=tuple(o for o in resolved if o != root))
+    if not corpus.skills_dir.is_dir():
         corpus.problems.append(Problem("error", "layout", "skills", "skills/ directory not found"))
         return corpus
-
-    known = set()
-    for tier in TIERS:
-        tier_dir = skills_dir / tier
-        if not tier_dir.is_dir():
+    for base in corpus.roots:
+        if base != root and not (base / "skills").is_dir():
+            corpus.problems.append(Problem("error", "layout", base.as_posix(), "overlay has no skills/ directory"))
             continue
-        for skill_dir in sorted(p for p in tier_dir.iterdir() if p.is_dir()):
-            rel = skill_dir.relative_to(root).as_posix()
-            skill_file = skill_dir / SKILL_FILE
-            if not skill_file.is_file():
-                corpus.problems.append(Problem("error", "layout", rel, f"missing {SKILL_FILE}"))
-                continue
-            known.add(skill_file.resolve())
-            try:
-                corpus.skills.append(load_skill(skill_dir, tier, root))
-            except (FrontmatterError, UnicodeDecodeError) as exc:
-                corpus.problems.append(Problem("error", "frontmatter", rel, str(exc)))
+        _load_tree(corpus, base)
 
-    for stray in sorted(skills_dir.rglob(SKILL_FILE)):
-        if stray.resolve() not in known:
-            corpus.problems.append(Problem(
-                "error", "layout", stray.relative_to(root).as_posix(),
-                "SKILL.md must live at skills/<routers|atomic|niche>/<name>/SKILL.md",
-            ))
-
-    shared = skills_dir / SHARED_DIR / ADDENDA_DIR
+    shared = corpus.skills_dir / SHARED_DIR / ADDENDA_DIR
     if shared.is_dir():
         for path in sorted(shared.glob("*/*.md")):
             tier = path.parent.name
@@ -589,19 +591,53 @@ def load_corpus(root: Path | None = None) -> Corpus:
     return corpus
 
 
-def fingerprint(root: Path) -> str:
+def _load_tree(corpus: Corpus, base: Path) -> None:
+    """Load the skills of one checkout (the root or an overlay) into the corpus."""
+    skills_dir = base / "skills"
+    label = corpus.label(base)
+    known = set()
+    for tier in TIERS:
+        tier_dir = skills_dir / tier
+        if not tier_dir.is_dir():
+            continue
+        for skill_dir in sorted(p for p in tier_dir.iterdir() if p.is_dir()):
+            rel = label + skill_dir.relative_to(base).as_posix()
+            skill_file = skill_dir / SKILL_FILE
+            if not skill_file.is_file():
+                corpus.problems.append(Problem("error", "layout", rel, f"missing {SKILL_FILE}"))
+                continue
+            known.add(skill_file.resolve())
+            try:
+                skill = load_skill(skill_dir, tier, base)
+            except (FrontmatterError, UnicodeDecodeError) as exc:
+                corpus.problems.append(Problem("error", "frontmatter", rel, str(exc)))
+                continue
+            corpus.skills.append(_replace(skill, rel=rel))
+
+    for stray in sorted(skills_dir.rglob(SKILL_FILE)):
+        if stray.resolve() not in known:
+            corpus.problems.append(Problem(
+                "error", "layout", label + stray.relative_to(base).as_posix(),
+                "SKILL.md must live at skills/<routers|atomic|niche>/<name>/SKILL.md",
+            ))
+
+
+def fingerprint(root: Path, overlays: Iterable[Path] = ()) -> str:
     """Stable hash of every input the index depends on."""
     digest = hashlib.sha256()
-    paths = [root / "skills.toml", root / "harnesses.toml"]
-    skills_dir = root / "skills"
-    if skills_dir.is_dir():
-        paths += [p for p in skills_dir.rglob("*") if p.is_file() and p.suffix in (".md", ".yaml", ".yml")]
-    for path in sorted(paths):
-        if path.is_file():
-            digest.update(path.relative_to(root).as_posix().encode())
-            digest.update(b"\0")
-            digest.update(path.read_bytes())
-            digest.update(b"\0")
+    bases = (root, *overlays)
+    for base in bases:
+        paths = [root / "skills.toml", root / "harnesses.toml"] if base == root else []
+        skills_dir = base / "skills"
+        if skills_dir.is_dir():
+            paths += [p for p in skills_dir.rglob("*") if p.is_file() and p.suffix in (".md", ".yaml", ".yml")]
+        prefix = "" if base == root else f"{base.as_posix()}:"
+        for path in sorted(paths):
+            if path.is_file():
+                digest.update((prefix + path.relative_to(base).as_posix()).encode())
+                digest.update(b"\0")
+                digest.update(path.read_bytes())
+                digest.update(b"\0")
     return digest.hexdigest()
 
 
@@ -836,9 +872,27 @@ def _check_addendum(addendum: Addendum, harness: str, config: Config, err) -> No
         err("addendum", addendum.source, "addendum is empty")
 
 
+OVERLAY_ENV = "SKILLS_OVERLAY"
+
+
 def add_root_argument(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--root", type=Path, default=None,
                         help="repository root (default: the checkout containing this script)")
+    parser.add_argument("--overlay", type=Path, action="append", default=None, metavar="DIR",
+                        help=f"another checkout whose skills/ are layered on the root; repeatable "
+                             f"(default: ${OVERLAY_ENV}, {os.pathsep}-separated)")
+
+
+def overlays_from(args: argparse.Namespace) -> list[Path]:
+    """Overlay checkouts named on the command line, else in $SKILLS_OVERLAY."""
+    given = getattr(args, "overlay", None)
+    if given is not None:
+        return list(given)
+    return [Path(p) for p in os.environ.get(OVERLAY_ENV, "").split(os.pathsep) if p.strip()]
+
+
+def load_from_args(args: argparse.Namespace) -> Corpus:
+    return load_corpus(args.root, overlays_from(args))
 
 
 def run_standalone(register, argv: list[str] | None = None, *, default: str) -> int:

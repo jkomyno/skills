@@ -11,7 +11,7 @@ import argparse
 import json
 import sqlite3
 import sys
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -83,12 +83,16 @@ def _parse_trigger(line: str, source: str) -> TriggerCase:
     return TriggerCase(prompt, router, skill, niche, source)
 
 
-def load_trigger_cases(root: Path) -> tuple[list[TriggerCase], list[skilllib.Problem]]:
-    """Read every evals/triggers/*.jsonl. Returns (cases, problems); a bad line yields a problem, not a case."""
+def load_trigger_cases(root: Path, overlays: Iterable[Path] = ()) -> tuple[list[TriggerCase], list[skilllib.Problem]]:
+    """Read every evals/triggers/*.jsonl of the root and each overlay.
+
+    Returns (cases, problems); a bad line yields a problem, not a case.
+    """
     cases: list[TriggerCase] = []
     problems: list[skilllib.Problem] = []
-    for path in sorted((root / TRIGGERS_DIR).glob("*.jsonl")):
-        rel = path.relative_to(root).as_posix()
+    paths = [(base, p) for base in (root, *overlays) for p in sorted((base / TRIGGERS_DIR).glob("*.jsonl"))]
+    for base, path in paths:
+        rel = ("" if base == root else f"{base.name}:") + path.relative_to(base).as_posix()
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if not line.strip():
                 continue
@@ -309,18 +313,18 @@ def _save(root: Path, payload: dict) -> Path:
 
 
 def run(args: argparse.Namespace) -> int:
-    corpus = skilllib.load_corpus(args.root)
+    corpus = skilllib.load_from_args(args)
     conn = index_skills.open_index(corpus)
     report: TriggerReport | None = None
     results: list[eval_cases.CaseResult] = []
     if not args.cases_only:
-        cases, load_problems = load_trigger_cases(corpus.root)
+        cases, load_problems = load_trigger_cases(corpus.root, corpus.overlays)
         report = run_triggers(corpus, conn, cases, load_problems)
     if not args.triggers_only:
-        case_list, load_problems = eval_cases.load_cases(corpus.root)
+        case_list, load_problems = eval_cases.load_cases(corpus.root, corpus.overlays)
         results = eval_cases.run_cases(corpus, conn, case_list, args.transcripts) + _load_failures(load_problems)
     passed = (report is None or report.passed) and all(r.passed for r in results)
-    payload = {"fingerprint": skilllib.fingerprint(corpus.root),
+    payload = {"fingerprint": skilllib.fingerprint(corpus.root, corpus.overlays),
                "triggers": asdict(report) if report else None,
                "cases": [asdict(r) for r in results],
                "passed": passed}

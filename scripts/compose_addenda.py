@@ -107,7 +107,10 @@ def compose(corpus: Corpus, harness: Harness, out: Path, with_niche: set[str], *
             path = target / rel
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
-    manifest = {"harness": harness.id, "fingerprint": skilllib.fingerprint(corpus.root),
+            source = placement.skill.path / rel
+            if source.is_file() and source.stat().st_mode & 0o111:
+                path.chmod(path.stat().st_mode | 0o755)
+    manifest = {"harness": harness.id, "fingerprint": skilllib.fingerprint(corpus.root, corpus.overlays),
                 "skills": sorted(p.dest for p in placements)}
     (out / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return placements
@@ -126,7 +129,7 @@ def _read_manifest(out: Path) -> list[str]:
 
 
 def run(args: argparse.Namespace) -> int:
-    corpus = skilllib.load_corpus(args.root)
+    corpus = skilllib.load_from_args(args)
     harness = corpus.config.harnesses.get(args.harness)
     if harness is None:
         raise SystemExit(f"unknown harness {args.harness!r}; known: {sorted(corpus.config.harnesses)}")

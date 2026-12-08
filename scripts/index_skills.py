@@ -75,7 +75,7 @@ def schema(corpus: Corpus) -> str:
 
 
 def index_fingerprint(corpus: Corpus) -> str:
-    return f"{INDEX_VERSION}:{skilllib.fingerprint(corpus.root)}"
+    return f"{INDEX_VERSION}:{skilllib.fingerprint(corpus.root, corpus.overlays)}"
 
 
 def build(conn: sqlite3.Connection, corpus: Corpus) -> dict:
@@ -179,7 +179,7 @@ def open_index(corpus: Corpus, db_path: Path | None = None) -> sqlite3.Connectio
 
 
 def run(args: argparse.Namespace) -> int:
-    corpus = skilllib.load_corpus(args.root)
+    corpus = skilllib.load_from_args(args)
     problems = skilllib.validate(corpus)
     failed = skilllib.errors(problems) or (args.strict and problems)
     if problems:

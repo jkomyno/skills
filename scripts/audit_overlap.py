@@ -397,7 +397,7 @@ def _summary(pairs: list[Pair], skill_count: int, report: Path | None) -> str:
 
 
 def run(args: argparse.Namespace) -> int:
-    corpus = skilllib.load_corpus(args.root)
+    corpus = skilllib.load_from_args(args)
     config = corpus.config
     trigger_threshold, body_threshold = _thresholds(config, args.trigger_threshold, args.body_threshold)
     try:

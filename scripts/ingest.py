@@ -843,7 +843,7 @@ def list_staged(root: Path) -> list[dict]:
 
 
 def run_add(args: argparse.Namespace) -> int:
-    corpus = skilllib.load_corpus(args.root)
+    corpus = skilllib.load_from_args(args)
     stage_dir = stage(corpus, args.source, name=args.name, niche=args.niche, requires_cli=args.requires_cli,
                       condense=args.condense or bool(args.into), into=args.into, force=args.force)
     rel = stage_dir.relative_to(corpus.root).as_posix()
@@ -856,7 +856,7 @@ def run_add(args: argparse.Namespace) -> int:
 
 
 def run_staged(args: argparse.Namespace) -> int:
-    staged = list_staged(skilllib.load_corpus(args.root).root)
+    staged = list_staged(skilllib.load_from_args(args).root)
     if args.json:
         print(json.dumps(staged, indent=2))
         return 0
@@ -871,11 +871,11 @@ def run_staged(args: argparse.Namespace) -> int:
 
 
 def run_accept(args: argparse.Namespace) -> int:
-    return accept(skilllib.load_corpus(args.root), args.name, yes=args.yes, as_new=args.as_new)
+    return accept(skilllib.load_from_args(args), args.name, yes=args.yes, as_new=args.as_new)
 
 
 def run_reject(args: argparse.Namespace) -> int:
-    root = skilllib.load_corpus(args.root).root
+    root = skilllib.load_from_args(args).root
     stage_dir, _info = load_stage(root, args.name)
     shutil.rmtree(stage_dir)
     print(f"removed {stage_dir.relative_to(root).as_posix()}/")

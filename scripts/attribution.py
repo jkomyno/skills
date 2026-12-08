@@ -146,10 +146,14 @@ def check(corpus: Corpus) -> list[Problem]:
 
 
 def render_index(corpus: Corpus) -> str:
-    """Markdown table of every adapted skill and its sources."""
+    """Markdown table of every adapted skill of the root checkout and its sources.
+
+    Overlay skills are left out: an overlay can be private, and the index is
+    published with the root.
+    """
     rows = []
     for skill in sorted(corpus.skills, key=lambda s: s.name):
-        if skill.origin != "adapted":
+        if skill.origin != "adapted" or not corpus.in_root(skill):
             continue
         for entry in load_entries(skill) or []:
             source = f"<{entry.source}>" if re.match(r"https?://", entry.source) else f"`{entry.source}`"
@@ -194,7 +198,7 @@ def write_index(corpus: Corpus) -> bool:
 
 
 def run(args: argparse.Namespace) -> int:
-    corpus = skilllib.load_corpus(args.root)
+    corpus = skilllib.load_from_args(args)
     if args.write:
         print("ATTRIBUTION.md index updated" if write_index(corpus) else "ATTRIBUTION.md index already current")
     problems = check(corpus)
