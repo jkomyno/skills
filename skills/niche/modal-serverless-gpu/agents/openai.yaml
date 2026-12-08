@@ -1,0 +1,5 @@
+interface:
+  display_name: "Modal Serverless GPU"
+  short_description: "Run ML workloads on Modal serverless GPUs"
+policy:
+  allow_implicit_invocation: false

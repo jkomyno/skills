@@ -1,0 +1,5 @@
+interface:
+  display_name: "Postgres and Drizzle"
+  short_description: "PostgreSQL and Drizzle ORM schemas, queries, migrations"
+policy:
+  allow_implicit_invocation: false

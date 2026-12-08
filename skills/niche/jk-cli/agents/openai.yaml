@@ -1,0 +1,5 @@
+interface:
+  display_name: "jk CLI"
+  short_description: "Operate the jk CLI: whoami, notify, actions, idea"
+policy:
+  allow_implicit_invocation: false
