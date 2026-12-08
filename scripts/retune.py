@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import tomllib
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
@@ -55,6 +56,8 @@ class Proposal:
     rationale: str  # one or two plain sentences
     evidence: dict  # the numbers behind it, JSON-serialisable
     mechanical: bool  # True only for "cut" and "move-to-niche"
+    case_counts: dict[str, int] = field(default_factory=dict)
+    low_confidence: bool = False
 
 
 # --------------------------------------------------------------------------
@@ -85,13 +88,30 @@ def git_last_touched(root: Path) -> Callable[[Skill], datetime.datetime | None]:
     return lookup
 
 
-def _overlap(corpus: Corpus) -> list[Proposal]:
-    pairs = audit_overlap.audit(corpus.skills, corpus.config)
-    return [
-        _proposal(pair.suggestion, [pair.a, pair.b], pair.reason,
-                  {"trigger": pair.trigger, "body": pair.body, "shared_terms": list(pair.shared_terms)})
-        for pair in pairs if pair.flagged and pair.suggestion in ("merge", "differentiate")
-    ]
+def _hit1_bar(corpus: Corpus, entry: dict) -> float:
+    return corpus.config.get("evals", "router_hit1_min" if entry["tier"] == "routers" else "skill_hit1_min")
+
+
+def _overlap(corpus: Corpus, report: eval_triggers.TriggerReport) -> list[Proposal]:
+    rankings = Counter((f["expected"], f["got"][0]) for f in report.failures if f["got"])
+    found = []
+    for pair in audit_overlap.audit(corpus.skills, corpus.config):
+        if not pair.flagged:
+            continue
+        rationale = pair.reason
+        evidence = {"trigger": pair.trigger, "body": pair.body, "shared_terms": list(pair.shared_terms)}
+        conflicts = []
+        for expected, peer in ((pair.a, pair.b), (pair.b, pair.a)):
+            entry = report.per_skill[expected]
+            misses = rankings[expected, peer]
+            if misses and entry["hit1"] < _hit1_bar(corpus, entry):
+                conflicts.append({"expected": expected, "ranked_first": peer, "misses": misses, "hit1": entry["hit1"]})
+                rationale += (f" {peer} ranked first in {misses} of {entry['cases']} trigger cases for {expected}, "
+                              f"whose Hit@1 was {entry['hit1']:.0%}.")
+        if conflicts:
+            evidence["eval_conflicts"] = conflicts
+        found.append(_proposal(pair.suggestion, [pair.a, pair.b], rationale, evidence))
+    return found
 
 
 def _weak(corpus: Corpus, report: eval_triggers.TriggerReport) -> list[Proposal]:
@@ -104,14 +124,14 @@ def _weak(corpus: Corpus, report: eval_triggers.TriggerReport) -> list[Proposal]
                 "add-evals", [name],
                 f"{name} has {entry['cases']} trigger case(s); every skill needs at least {minimum}.",
                 {"cases": entry["cases"], "min_cases": minimum}))
-        bar = config.get("evals", "router_hit1_min" if entry["tier"] == "routers" else "skill_hit1_min")
+        bar = _hit1_bar(corpus, entry)
         if entry["hit1"] is not None and entry["hit1"] < bar:
             missed = [{"prompt": f["prompt"], "ranked_instead": f["got"]}
                       for f in report.failures if f["expected"] == name]
             found.append(_proposal(
                 "rewrite-description", [name],
-                f"{name} ranks first for {entry['hit1']:.0%} of its {entry['cases']} eval prompts; the bar is "
-                f"{bar:.0%}. Its description does not separate it from its neighbours.",
+                f"{name} ranks first for {entry['hit1']:.0%} of its {entry['cases']} eval prompts. The bar is "
+                f"{bar:.0%}. Review the missed prompts before changing its description.",
                 {"cases": entry["cases"], "hit1": entry["hit1"], "hit3": entry["hit3"], "missed": missed}))
     return found
 
@@ -209,8 +229,14 @@ def _combine(found: list[Proposal]) -> list[Proposal]:
     return list(by_id.values())
 
 
-def _order(proposal: Proposal) -> tuple[bool, int, str]:
-    return proposal.mechanical, KINDS.index(proposal.kind), proposal.id
+def _with_coverage(proposal: Proposal, counts: dict[str, int], minimum: int) -> Proposal:
+    case_counts = {name: counts[name] for name in proposal.targets}
+    return replace(proposal, case_counts=case_counts, low_confidence=any(n < minimum for n in case_counts.values()))
+
+
+def _order(proposal: Proposal) -> tuple[bool, bool, bool, int, str]:
+    return (proposal.mechanical, proposal.low_confidence, "eval_conflicts" not in proposal.evidence,
+            KINDS.index(proposal.kind), proposal.id)
 
 
 def collect(corpus: Corpus, *, now: datetime.datetime | None = None,
@@ -219,24 +245,33 @@ def collect(corpus: Corpus, *, now: datetime.datetime | None = None,
 
     now and last_touched default to the current time and to git history; pass them to test or replay.
     """
+    minimum = corpus.config.get("retune", "min_cases")
+    if type(minimum) is not int or minimum < 1:
+        raise SystemExit("retune.min_cases must be a positive integer")
     now = _aware(now or datetime.datetime.now(datetime.UTC))
     cases, load_problems = eval_triggers.load_trigger_cases(corpus.root)
     report = eval_triggers.run_triggers(corpus, index_skills.build_memory(corpus), cases, load_problems)
-    overlap, weak = _overlap(corpus), _weak(corpus, report)
+    overlap, weak = _overlap(corpus, report), _weak(corpus, report)
     stale = _stale(corpus, now, last_touched or git_last_touched(corpus.root))
     unused, notes = _usage(corpus)
     leaks = _leaks(corpus)
     trend, trend_notes = _trend(corpus.root, report)
+    counts = {name: entry["cases"] for name, entry in report.per_skill.items()}
     signals: dict = {
         "skills_by_tier": {tier: len(corpus.by_tier(tier)) for tier in skilllib.TIERS},
         "flagged_pairs": len(overlap),
         "weak_skills": len({p.targets[0] for p in weak}),
+        "insufficient_eval_coverage": {
+            "min_cases": minimum,
+            "skills": {name: count for name, count in sorted(counts.items()) if count < minimum},
+        },
         "stale_skills": len(stale),
         "leaks": len(leaks),
     }
     if trend:
         signals["trend"] = trend
-    proposals = sorted(_combine([*overlap, *weak, *stale, *unused, *leaks]), key=_order)
+    combined = _combine([*overlap, *weak, *stale, *unused, *leaks])
+    proposals = sorted((_with_coverage(p, counts, minimum) for p in combined), key=_order)
     return {"proposals": proposals, "signals": signals, "notes": [*notes, *trend_notes]}
 
 
@@ -420,6 +455,8 @@ def apply(corpus: Corpus, proposal: Proposal, *, yes: bool = False, today: datet
     plan = _plan(corpus, proposal.kind, skill)
     actions = plan.actions(corpus.root)
     print(f"plan for {proposal.id}:")
+    if proposal.low_confidence:
+        print(f"  {_confidence_line(proposal)}")
     print("\n".join(f"  {line}" for line in [*actions, *plan.details]))
     if not ingest.confirm(f"Apply {proposal.id}?", yes):
         return 1
@@ -452,15 +489,23 @@ def _trend_lines(trend: dict) -> list[str]:
     return lines
 
 
+def _confidence_line(proposal: Proposal) -> str:
+    counts = ", ".join(f"{name} n={count}" for name, count in proposal.case_counts.items())
+    return f"low-confidence trigger evidence ({counts})"
+
+
 def format_report(result: dict) -> str:
     """Render collect() output as the human report."""
     signals, proposals = result["signals"], result["proposals"]
     tiers = signals["skills_by_tier"]
+    coverage = signals["insufficient_eval_coverage"]
     lines = [
         "signals",
         f"  skills: {tiers['routers']} routers, {tiers['atomic']} atomic, {tiers['niche']} niche",
         f"  flagged overlap pairs: {signals['flagged_pairs']}",
         f"  skills with weak or missing evals: {signals['weak_skills']}",
+        f"  insufficient eval coverage: {len(coverage['skills'])} skill(s) below {coverage['min_cases']} trigger cases",
+        *(f"    {name}: {count}" for name, count in coverage["skills"].items()),
         f"  stale skills: {signals['stale_skills']}",
         f"  niche leaks: {signals['leaks']}",
     ]
@@ -470,8 +515,10 @@ def format_report(result: dict) -> str:
         lines += ["", "notes", *[f"  {note}" for note in result["notes"]]]
     for number, proposal in enumerate(proposals, 1):
         lines += ["", f"{number}. {proposal.id}  [{proposal.kind}]", f"   targets: {', '.join(proposal.targets)}",
-                  f"   {proposal.rationale}",
-                  f"   apply with: {APPLY_HINT} {proposal.id}" if proposal.mechanical else "   needs judgment"]
+                  f"   {proposal.rationale}"]
+        if proposal.low_confidence:
+            lines.append(f"   {_confidence_line(proposal)}")
+        lines.append(f"   apply with: {APPLY_HINT} {proposal.id}" if proposal.mechanical else "   needs judgment")
     mechanical = sum(p.mechanical for p in proposals)
     lines += ["", f"{len(proposals)} proposals: {mechanical} mechanical, {len(proposals) - mechanical} need judgment"]
     return "\n".join(lines)
@@ -489,8 +536,10 @@ def _find(corpus: Corpus, proposals: list[Proposal], proposal_id: str) -> Propos
 
 def run(args: argparse.Namespace) -> int:
     corpus = skilllib.load_corpus(args.root)
-    if args.stale_days is not None:
-        corpus.config.data["retune"] = {**corpus.config.section("retune"), "stale_days": args.stale_days}
+    for key in ("stale_days", "min_cases"):
+        value = getattr(args, key)
+        if value is not None:
+            corpus.config.data["retune"][key] = value
     result = collect(corpus)
     if args.apply:
         proposal = _find(corpus, result["proposals"], args.apply)
@@ -515,6 +564,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     parser.add_argument("--apply", metavar="ID", help="apply one mechanical proposal, for example cut:old-skill")
     parser.add_argument("--yes", action="store_true", help="with --apply: do not ask for confirmation")
     parser.add_argument("--stale-days", type=int, metavar="N", help="override retune.stale_days from skills.toml")
+    parser.add_argument("--min-cases", type=int, metavar="N", help="override retune.min_cases from skills.toml")
     parser.set_defaults(func=run)
 
 

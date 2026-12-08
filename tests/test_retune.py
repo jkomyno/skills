@@ -92,6 +92,52 @@ def test_trigger_evals_propose_add_evals_and_rewrite_description(small_corpus):
     assert all("commit-message" in m["ranked_instead"] for m in rewrite.evidence["missed"])
     assert "add-evals:review-diff" not in found
     assert not rewrite.mechanical
+    assert rewrite.low_confidence
+    assert rewrite.case_counts == {"review-diff": 2}
+
+
+def test_overlap_requires_coverage_for_each_target(small_corpus):
+    body = "# Notes\n\nCapture meeting notes with decisions, owners, and deadlines.\n"
+    small_corpus.skill("atomic", "alpha-notes", body=body)
+    small_corpus.skill("atomic", "zeta-notes", body=body)
+    small_corpus.write("evals/triggers/a.jsonl", case_lines(
+        {"prompt": "alpha notes from this meeting", "skill": "alpha-notes"},
+        {"prompt": "capture alpha notes for the team", "skill": "alpha-notes"},
+    ))
+    corpus = small_corpus.load()
+    corpus.config.data["retune"]["min_cases"] = 2
+    result = retune.collect(corpus, now=NOW, last_touched=lambda skill: None)
+    merge = by_id(result)["merge:alpha-notes+zeta-notes"]
+    assert merge.case_counts == {"alpha-notes": 2, "zeta-notes": 0}
+    assert merge.low_confidence
+    coverage = result["signals"]["insufficient_eval_coverage"]
+    assert coverage["min_cases"] == 2
+    assert coverage["skills"]["zeta-notes"] == 0
+    assert "alpha-notes" not in coverage["skills"]
+
+
+def test_retune_prioritizes_overlap_with_evidence_of_pair_confusion(small_corpus):
+    for topic in ("agenda", "minutes"):
+        body = f"# {topic}\n\nCapture {topic} with decisions, owners, and deadlines.\n"
+        for suffix in ("draft", "final"):
+            small_corpus.skill("atomic", f"{topic}-{suffix}", body=body,
+                               description=f"Capture the {suffix} meeting {topic} for the whole team.")
+    small_corpus.write("evals/triggers/a.jsonl", case_lines(
+        {"prompt": "capture the agenda draft", "skill": "agenda-draft"},
+        {"prompt": "capture the agenda final", "skill": "agenda-final"},
+        {"prompt": "capture the minutes final", "skill": "minutes-final"},
+        {"prompt": "capture the final meeting minutes", "skill": "minutes-draft"},
+    ))
+    corpus = small_corpus.load()
+    corpus.config.data["retune"]["min_cases"] = 1
+    result = retune.collect(corpus, now=NOW, last_touched=lambda skill: None)
+    merges = [p for p in result["proposals"] if p.kind == "merge"]
+    assert [p.id for p in merges][:2] == ["merge:minutes-draft+minutes-final", "merge:agenda-draft+agenda-final"]
+    assert merges[0].evidence["eval_conflicts"] == [{
+        "expected": "minutes-draft", "ranked_first": "minutes-final", "misses": 1, "hit1": 0.0,
+    }]
+    assert not merges[0].low_confidence
+    assert not merges[1].evidence.get("eval_conflicts")
 
 
 def test_router_below_its_bar_is_rewritten(small_corpus):
@@ -128,7 +174,7 @@ def test_routers_are_never_cut(small_corpus):
 
 def test_stale_days_comes_from_config(small_corpus):
     corpus = small_corpus.load()
-    corpus.config.data["retune"] = {"stale_days": 30}
+    corpus.config.data["retune"]["stale_days"] = 30
     result = retune.collect(corpus, now=NOW, last_touched=lambda skill: ago(40))
     assert "cut:review-diff" in by_id(result)
 
@@ -396,7 +442,10 @@ def test_cli_json_prints_only_signals_notes_and_proposals(small_corpus, capsys, 
     payload = json.loads(capsys.readouterr().out)
     assert set(payload) == {"signals", "notes", "proposals"}
     assert {"move-to-niche:aws-s3"} <= {p["id"] for p in payload["proposals"]}
-    assert set(payload["proposals"][0]) == {"id", "kind", "targets", "rationale", "evidence", "mechanical"}
+    assert set(payload["proposals"][0]) == {
+        "id", "kind", "targets", "rationale", "evidence", "mechanical", "case_counts", "low_confidence",
+    }
+    assert payload["signals"]["insufficient_eval_coverage"]["min_cases"] == 20
 
 
 def test_cli_report_numbers_proposals_and_says_how_to_apply(small_corpus, capsys, no_git):
@@ -406,6 +455,8 @@ def test_cli_report_numbers_proposals_and_says_how_to_apply(small_corpus, capsys
     assert out.startswith("signals\n")
     assert "notes\n  no usage data" in out
     assert "move-to-niche:aws-s3  [move-to-niche]" in out
+    assert "insufficient eval coverage" in out
+    assert "low-confidence" in out
     assert "apply with: python3 scripts/skills_cli.py retune --apply move-to-niche:aws-s3" in out
     assert "needs judgment" in out
     assert out.rstrip().splitlines()[-1].endswith("need judgment")
@@ -423,6 +474,13 @@ def test_cli_stale_days_overrides_the_config(small_corpus, capsys, monkeypatch):
     assert not [p for p in json.loads(capsys.readouterr().out)["proposals"] if p["kind"] == "cut"]
     assert run_cli(small_corpus, "--json", "--stale-days", "30") == 0
     assert [p for p in json.loads(capsys.readouterr().out)["proposals"] if p["kind"] == "cut"]
+
+
+def test_cli_min_cases_overrides_the_config(small_corpus, capsys, no_git):
+    assert run_cli(small_corpus, "--json", "--min-cases", "3") == 0
+    coverage = json.loads(capsys.readouterr().out)["signals"]["insufficient_eval_coverage"]
+    assert coverage["min_cases"] == 3
+    assert coverage["skills"]["review-diff"] == 0
 
 
 def test_cli_apply_unknown_id_exits_one_and_lists_valid_ids(small_corpus, capsys, no_git):

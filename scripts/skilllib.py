@@ -55,7 +55,7 @@ DEFAULT_CONFIG: dict = {
         "skill_hit1_min": 0.7,
         "skill_hit3_min": 0.9,
     },
-    "retune": {"stale_days": 180},
+    "retune": {"stale_days": 180, "min_cases": 20},
     "attribution": {"notice_licenses": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC"]},
 }
 

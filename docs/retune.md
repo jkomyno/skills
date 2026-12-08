@@ -8,6 +8,7 @@ python3 scripts/skills_cli.py retune --json             # {"signals", "notes", "
 python3 scripts/skills_cli.py retune --apply cut:old    # print the plan, ask, then apply
 python3 scripts/skills_cli.py retune --apply cut:old --yes
 python3 scripts/skills_cli.py retune --stale-days 90    # override the config for one run
+python3 scripts/skills_cli.py retune --min-cases 30     # override the confidence floor for one run
 ```
 
 The exit code is 0 whether or not there are proposals. A proposal id is `<kind>:<target>`, or `<kind>:<a>+<b>` for a pair with the names sorted.
@@ -24,6 +25,12 @@ The exit code is 0 whether or not there are proposals. A proposal id is `<kind>:
 | Niche leak | the lint's `niche-leak` problem | `move-to-niche` |
 
 Two signals on one id become one proposal with both pieces of evidence. A skill git has no date for gets no age proposal. Routers are never proposed for a cut.
+
+## Eval coverage and priority
+
+**Insufficient eval coverage** lists every skill below `[retune] min_cases` (20 by default), including skills with zero cases or perfect scores on a small sample. JSON reports the threshold and counts in `signals.insufficient_eval_coverage`. Each proposal reports `case_counts` by target and sets `low_confidence` if any target falls below the floor. `[evals] min_cases_per_skill` still controls the eval gate and `add-evals` proposals.
+
+The report puts judgment proposals with adequate coverage first. Within the same coverage band, a flagged overlap pair moves up when one target falls below its Hit@1 bar and the other ranked first on a missed prompt. The proposal records the direction and count of those misses in `evidence.eval_conflicts`. Add representative cases before relying on a low-confidence ranking. The floor measures sample size alone and can’t establish statistical significance.
 
 ## Mechanical and judgment
 
@@ -44,6 +51,5 @@ Each applied proposal appends to `retune/LOG.md`: date, id, rationale, evidence,
 
 ## Not done yet
 
-- No statistical noise floor: a small drop in Hit@1 is reported as a number, not tested for significance.
-- No model-in-the-loop measurement: every signal is deterministic. What a model picks in a harness is not observed, except through the usage file you supply.
+- Retune uses deterministic trigger ranks for its eval signal. The usage file supplies a separate record of skill use.
 - Mentions of a cut skill outside routers, such as in another skill's body, are not searched.

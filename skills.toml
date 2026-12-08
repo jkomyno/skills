@@ -31,6 +31,7 @@ skill_hit3_min = 0.90
 
 [retune]
 stale_days = 180
+min_cases = 20              # minimum trigger cases per target for retune's confidence label
 
 [attribution]
 # Upstream licenses whose terms require shipping the notice with the copy.
