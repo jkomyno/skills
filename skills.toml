@@ -5,6 +5,7 @@ max_routers = 6              # the always-visible surface; raising this needs a 
 description_min_chars = 40
 description_max_chars = 1024
 max_body_lines = 400         # beyond this, move detail into references/
+max_keywords = 12            # metadata.keywords is for the words users say, not for stuffing
 
 [niche]
 # Tool-adjacent skills belong in skills/niche/. A skill outside niche/ whose
@@ -16,7 +17,7 @@ name_patterns = [
 
 [route]
 # BM25 column weights for the router.
-weights = { name = 8.0, description = 4.0, tags = 3.0, body = 1.0 }
+weights = { name = 8.0, description = 4.0, tags = 3.0, keywords = 4.0, body = 1.0 }
 
 [audit]
 trigger_threshold = 0.45     # name + description similarity: two skills compete for the same prompt

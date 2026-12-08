@@ -2,7 +2,7 @@
 
 Two scores per pair, both cosine similarity over TF-IDF vectors:
 
-- trigger: name, description, and tags, i.e. what a harness shows before a skill loads.
+- trigger: name, description, tags, and keywords, i.e. everything that decides which prompts reach a skill.
 - body: the SKILL.md body, i.e. what the skill says once loaded.
 
 The audit only proposes. Nothing here edits a skill.
@@ -15,24 +15,21 @@ import html
 import itertools
 import json
 import math
-import re
 from collections import Counter
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import skilllib
-from route import STOPWORDS
+from terms import tokenize
 
 SHARED_TERM_LIMIT = 8
-_TOKEN_RE = re.compile(r"[a-z0-9]+")
-_NO_UNDOUBLE = "lsz"
 
 
 @dataclass(frozen=True)
 class Pair:
     a: str  # skill names, a < b alphabetically
     b: str
-    trigger: float  # cosine over name + description + tags, 0..1
+    trigger: float  # cosine over name + description + tags + keywords, 0..1
     body: float  # cosine over the body, 0..1
     shared_terms: tuple[str, ...]  # highest combined weight present in both, at most SHARED_TERM_LIMIT
     flagged: bool
@@ -43,43 +40,6 @@ class Pair:
 # --------------------------------------------------------------------------
 # Text model
 # --------------------------------------------------------------------------
-
-
-def stem(token: str) -> str:
-    """Strip one plural, -ing, or -ed suffix so 'reviews' and 'reviewing' meet 'review'.
-
-    Deliberately crude: it only has to map related words to the same string,
-    not to a dictionary form ('creating' and 'create' stay apart).
-    """
-    if not token.isalpha():
-        return token
-    if len(token) > 5 and token.endswith("ing"):
-        return _undouble(token[:-3])
-    if len(token) > 4 and token.endswith("ed"):
-        return _undouble(token[:-2])
-    if len(token) > 4 and token.endswith("ies"):
-        return token[:-3] + "y"
-    if token.endswith(("sses", "xes", "ches", "shes", "zes")):
-        return token[:-2]
-    if len(token) > 3 and token.endswith("s") and not token.endswith(("ss", "us", "is")):
-        return token[:-1]
-    return token
-
-
-def _undouble(stem_: str) -> str:
-    """Collapse a doubled final consonant left by -ing/-ed: 'runn' -> 'run', 'add' stays."""
-    if len(stem_) > 3 and stem_[-1] == stem_[-2] and stem_[-1] not in _NO_UNDOUBLE:
-        return stem_[:-1]
-    return stem_
-
-
-def tokenize(text: str) -> list[str]:
-    """Return lowercase [a-z0-9]+ tokens, stopwords and single characters dropped, then stemmed.
-
-    Hyphenated names split into their parts, so 'review-diff' gives ['review', 'diff'].
-    """
-    tokens = _TOKEN_RE.findall(text.lower())
-    return [stem(t) for t in tokens if len(t) > 1 and t not in STOPWORDS]
 
 
 def tfidf_vectors(docs: dict[str, str]) -> dict[str, dict[str, float]]:
@@ -115,7 +75,7 @@ def cosine(u: dict[str, float], v: dict[str, float]) -> float:
 
 
 def _trigger_text(skill: skilllib.Skill) -> str:
-    return f"{skill.name} {skill.description} {' '.join(skill.tags)}"
+    return f"{skill.name} {skill.description} {' '.join(skill.tags)} {' '.join(skill.keywords)}"
 
 
 def _body_lines(skill: skilllib.Skill) -> int:
@@ -322,7 +282,7 @@ def render_html(
 <main>
 <h1>Skill overlap audit</h1>
 <p class="meta">{len(skills)} skills, {len(pairs)} pairs, {len(flagged)} flagged.</p>
-<p class="meta">Trigger threshold {trigger_threshold:.2f} (name, description, tags). \
+<p class="meta">Trigger threshold {trigger_threshold:.2f} (name, description, tags, keywords). \
 Body threshold {body_threshold:.2f} (SKILL.md body). The audit only proposes; nothing is merged automatically.</p>
 <h2>Flagged pairs</h2>
 {flagged_block}

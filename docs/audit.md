@@ -15,7 +15,7 @@ Both run from 0 (no shared vocabulary) to 1 (identical). Rare words count for mo
 
 | Score | Compares | High means |
 | --- | --- | --- |
-| trigger | name, description, and tags | The two skills compete for the same prompts. A model, or `route`, may pick the wrong one. |
+| trigger | name, description, tags, and keywords | The two skills compete for the same prompts. A model, or `route`, may pick the wrong one. |
 | body | the `SKILL.md` body | The two skills say the same thing, whatever their descriptions claim. |
 
 ## Reading the report

@@ -19,9 +19,9 @@ from pathlib import Path
 import skilllib
 from skilllib import Corpus
 
-INDEX_VERSION = "2"
+INDEX_VERSION = "3"
 BASE = "base"
-BASE_COLUMNS = ("name", "description", "tags", "body")
+BASE_COLUMNS = ("name", "description", "tags", "keywords", "body")
 
 _TABLES = """
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -31,6 +31,7 @@ CREATE TABLE skills (
     path TEXT NOT NULL,
     description TEXT NOT NULL,
     tags TEXT NOT NULL,
+    keywords TEXT NOT NULL,
     routes TEXT NOT NULL,
     requires_cli TEXT NOT NULL,
     origin TEXT NOT NULL,
@@ -58,7 +59,7 @@ def notes_column(harness: str) -> str:
 
 
 def fts_columns(corpus: Corpus) -> list[str]:
-    """Searchable columns: the base four, then one notes column per harness.
+    """Searchable columns: the base five, then one notes column per harness.
 
     Each skill is exactly one FTS row. Addenda live in their own columns so a
     query can include one harness's notes without duplicating rows, which
@@ -90,9 +91,10 @@ def build(conn: sqlite3.Connection, corpus: Corpus) -> dict:
             continue
         seen.add(skill.name)
         tags = ", ".join(skill.tags)
+        keywords = ", ".join(skill.keywords)
         conn.execute(
-            "INSERT INTO skills VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (skill.name, skill.tier, skill.rel, skill.description, tags, ", ".join(skill.routes),
+            "INSERT INTO skills VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (skill.name, skill.tier, skill.rel, skill.description, tags, keywords, ", ".join(skill.routes),
              ", ".join(skill.requires_cli), skill.origin, int(skill.is_router), int(skill.is_niche),
              skill.harness_notes, skill.body),
         )
@@ -110,7 +112,7 @@ def build(conn: sqlite3.Connection, corpus: Corpus) -> dict:
         table = "niche_fts" if skill.is_niche else "general_fts"
         conn.execute(
             f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({placeholders})",
-            (skill.name, skill.description, tags, skill.body.strip(), *notes, skill.tier),
+            (skill.name, skill.description, tags, keywords, skill.body.strip(), *notes, skill.tier),
         )
         counts["skills"] += 1
         counts[skill.tier] += 1

@@ -37,11 +37,13 @@ disable-model-invocation: true         # atomic and niche only
 metadata:
   origin: original                     # original | adapted
   tags: review, diff                   # comma-separated string
+  keywords: LGTM, changeset, sign off  # optional: what users say that the description does not
 ---
 ```
 
 - Allowed top-level keys: `name`, `description`, `license`, `compatibility`, `allowed-tools`, `metadata`, `disable-model-invocation`, `argument-hint`. Everything else goes under `metadata`, and every `metadata` value is a string.
 - `description` leads with the capability, then the trigger phrases. One line, at most 1024 characters, no angle brackets.
+- `metadata.keywords` lists words and short phrases users type for this job that the description does not contain. They are indexed for `route` and counted by `audit`, and no model ever sees them, so they cannot fix a skill a model fails to pick. At most twelve; one that repeats the description draws a lint warning.
 - **Routers** add `metadata.routes: a, b, c` and name each route in the body in backticks, with the condition for choosing it. They carry no hide flag.
 - **Atomic and niche** skills set `disable-model-invocation: true` and ship `agents/openai.yaml` with `policy.allow_implicit_invocation: false`.
 - **Atomic** skills must be listed by at least one router. An unrouted atomic skill fails the lint.

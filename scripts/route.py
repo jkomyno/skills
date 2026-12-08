@@ -1,4 +1,4 @@
-"""Rank skills for a prompt with BM25 over the FTS5 index."""
+"""Rank skills for a prompt: FTS5 finds candidates, surface coverage orders them, BM25 breaks ties."""
 
 from __future__ import annotations
 
@@ -10,22 +10,18 @@ from dataclasses import asdict, dataclass
 
 import index_skills
 import skilllib
+from terms import STOPWORDS, tokenize
 
 SURFACE_FIELDS = ("name", "description")
 
-STOPWORDS = frozenset("""
-a about after all also am an and any are as at be been before but by can could did do does
-for from had has have how i if in into is it its just me my need of on or our out please
-should so some than that the their them then there these this to up use using want was we
-were what when which while who will with would you your
-""".split())
 
 
 @dataclass(frozen=True)
 class Hit:
     name: str
     tier: str
-    score: float  # higher is better
+    score: float  # BM25, higher is better
+    coverage: int  # distinct prompt terms found in the name, description, tags, or keywords
     description: str
     path: str
     view: str  # "base" or the harness id whose composed view matched
@@ -65,7 +61,7 @@ def route(
     niche=False searches the general index, which cannot contain niche skills.
     niche=True searches only the niche index: the two are never mixed.
     surface_only=True matches name and description alone, which is all a
-    harness shows the model before a skill is loaded.
+    harness shows the model before a skill is loaded (keywords are excluded).
     harness also searches that harness's addenda, i.e. its composed view.
     """
     terms = query_terms(query)
@@ -82,7 +78,8 @@ def route(
         fields.append(index_skills.notes_column(harness))
     # bm25() takes one weight per column, in schema order; notes weigh like body.
     # Parameter order follows the SQL text: bm25 weights, view probe, MATCH, tier.
-    params: list = [w["name"], w["description"], w["tags"], w["body"], *(w["body"] for _ in harnesses),
+    params: list = [w["name"], w["description"], w["tags"], w["keywords"], w["body"],
+                    *(w["body"] for _ in harnesses),
                     harness or "", match_expression(terms, fields)]
     where = ""
     if routers_only:
@@ -90,32 +87,39 @@ def route(
     if tier:
         where = f" AND {table}.tier = ?"
         params.append(tier)
-    weight_slots = ", ".join("?" for _ in range(4 + len(harnesses)))
+    weight_slots = ", ".join("?" for _ in range(len(index_skills.BASE_COLUMNS) + len(harnesses)))
     rows = conn.execute(
         f"""
         SELECT {table}.name, {table}.tier, bm25({table}, {weight_slots}) AS rank,
                skills.description, skills.path,
-               EXISTS (SELECT 1 FROM views WHERE views.name = {table}.name AND views.harness = ?)
+               EXISTS (SELECT 1 FROM views WHERE views.name = {table}.name AND views.harness = ?),
+               skills.tags, skills.keywords
         FROM {table} JOIN skills ON skills.name = {table}.name
         WHERE {table} MATCH ?{where}
         """,
         params,
     ).fetchall()
 
-    # BM25 gives near-zero weight to terms most documents share, which in a
-    # small corpus produces ties. Break them by how many query terms the
-    # visible surface (name + description) covers, then by name.
-    def surface_cover(row) -> int:
-        surface = set(query_terms(f"{row[0]} {row[3]}"))
-        return sum(1 for term in terms if term in surface or any(s.startswith(term) for s in surface))
+    wanted = set(tokenize(query))
 
-    ranked = sorted(rows, key=lambda r: (round(r[2], 6), -surface_cover(r), r[0]))[:k]
+    def coverage(row) -> tuple[int, int]:
+        surface = f"{row[0]} {row[3]}" if surface_only else f"{row[0]} {row[3]} {row[6]} {row[7]}"
+        return len(wanted & set(tokenize(surface))), len(wanted & set(tokenize(row[0])))
+
+    # Coverage ranks first, then matches in the name, and BM25 breaks what is
+    # left. In a corpus of a few dozen skills BM25 alone is unreliable: a word
+    # several skills share (say "commit") gets almost no weight even in a
+    # skill's name, while a long body wins on incidental words. Counting how
+    # many of the prompt's terms a skill's short surface covers is stable at
+    # any corpus size.
+    scored = sorted(((*coverage(r), r) for r in rows),
+                    key=lambda item: (-item[0], -item[1], round(item[2][2], 6), item[2][0]))[:k]
     routers = _router_map(conn)
     return [
-        Hit(name=r[0], tier=r[1], score=round(-r[2], 4), description=r[3], path=r[4],
+        Hit(name=r[0], tier=r[1], score=round(-r[2], 4), coverage=cover, description=r[3], path=r[4],
             view=harness if (harness and r[5]) else index_skills.BASE,
             routers=tuple(routers.get(r[0], ())))
-        for r in ranked
+        for cover, _in_name, r in scored
     ]
 
 
@@ -135,8 +139,9 @@ def format_hits(hits: list[Hit]) -> str:
     for rank, hit in enumerate(hits, 1):
         via = f"  (via {', '.join(hit.routers)})" if hit.routers else ""
         summary = hit.description if len(hit.description) <= 88 else hit.description[:85].rstrip() + "..."
-        lines.append(f"{rank:>2}  {hit.score:>7.2f}  {hit.tier:<7}  {hit.name:<{width}}  {summary}{via}")
-        lines.append(f"{'':>2}  {'':>7}  {'':<7}  {hit.path}/SKILL.md")
+        lines.append(f"{rank:>2}  {hit.coverage:>2} {hit.score:>6.2f}  {hit.tier:<7}  "
+                     f"{hit.name:<{width}}  {summary}{via}")
+        lines.append(f"{'':>2}  {'':>2} {'':>6}  {'':<7}  {hit.path}/SKILL.md")
     return "\n".join(lines)
 
 
@@ -158,7 +163,7 @@ def run(args: argparse.Namespace) -> int:
 
 
 def register(sub: argparse._SubParsersAction) -> None:
-    helptext = "rank skills for a prompt (BM25); niche skills only with --niche"
+    helptext = "rank skills for a prompt (term coverage, then BM25); niche skills only with --niche"
     parser = sub.add_parser("route", help=helptext, description=helptext)
     parser.add_argument("query", nargs="+", help="the prompt or task to route")
     parser.add_argument("-k", type=int, default=5, help="number of results (default: 5)")

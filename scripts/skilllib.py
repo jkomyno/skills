@@ -44,9 +44,10 @@ DEFAULT_CONFIG: dict = {
         "description_min_chars": 40,
         "description_max_chars": 1024,
         "max_body_lines": 400,
+        "max_keywords": 12,
     },
     "niche": {"name_patterns": []},
-    "route": {"weights": {"name": 8.0, "description": 4.0, "tags": 3.0, "body": 1.0}},
+    "route": {"weights": {"name": 8.0, "description": 4.0, "tags": 3.0, "keywords": 4.0, "body": 1.0}},
     "audit": {"trigger_threshold": 0.45, "body_threshold": 0.6},
     "evals": {
         "min_cases_per_skill": 2,
@@ -378,6 +379,14 @@ class Skill:
     @property
     def tags(self) -> list[str]:
         return self._csv("tags")
+
+    @property
+    def keywords(self) -> list[str]:
+        """Words users say for this job that the description does not contain.
+
+        Indexed for routing; never shown to a model, which sees only the description.
+        """
+        return self._csv("keywords")
 
     @property
     def routes(self) -> list[str]:
@@ -731,6 +740,17 @@ def validate(corpus: Corpus) -> list[Problem]:
             if not isinstance(value, str):
                 err("metadata", where,
                     f"metadata.{key} must be a string (use a comma-separated string for lists)")
+        max_keywords = config.get("corpus", "max_keywords")
+        if len(skill.keywords) > max_keywords:
+            err("keywords", where,
+                f"{len(skill.keywords)} keywords exceed the limit of {max_keywords}; "
+                "keep the ones users actually say and drop the rest")
+        described = set(re.findall(r"[a-z0-9]+", f"{skill.name} {skill.description}".lower()))
+        for keyword in skill.keywords:
+            tokens = re.findall(r"[a-z0-9]+", keyword.lower())
+            if tokens and all(token in described for token in tokens):
+                warn("keywords", where,
+                     f"keyword {keyword!r} only repeats the name or description; it adds nothing to routing")
         if skill.origin not in ORIGINS:
             err("origin", where, f"metadata.origin is required and must be one of {list(ORIGINS)}")
 
