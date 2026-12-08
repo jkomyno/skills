@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+import attribution
 import retune
 import skilllib
 
@@ -397,6 +398,22 @@ def test_apply_move_to_niche_yields_a_clean_niche_skill(small_corpus, capsys):
     assert "aws-s3" not in (root / "skills/routers/write/SKILL.md").read_text("utf-8")
     assert skilllib.errors(skilllib.validate(skilllib.load_corpus(root))) == []
     assert "fix these before committing" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("kind", ["cut", "move-to-niche"])
+def test_apply_keeps_the_adapted_skill_index_current(cuttable, capsys, kind):
+    skill_dir = cuttable.skill("atomic", "commit-message", metadata={"origin": "adapted"})
+    entry = attribution.render_entry(
+        "https://example.org/skill", {"authors": "Example", "license": "CC0-1.0", "retrieved": "2026-12-08"},
+        "- Rewrote the commit checklist.",
+    )
+    (skill_dir / "ATTRIBUTION.md").write_text(attribution.render_file([entry]), encoding="utf-8")
+    cuttable.write("ATTRIBUTION.md", f"{attribution.INDEX_START}\n{attribution.INDEX_END}\n")
+    attribution.write_index(cuttable.load())
+
+    assert retune.apply(cuttable.load(), cut_proposal("commit-message", kind), yes=True) == 0
+    assert "edit ATTRIBUTION.md" in capsys.readouterr().out
+    assert attribution.check(cuttable.load()) == []
 
 
 def test_move_keeps_an_existing_requires_cli(small_corpus):

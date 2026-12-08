@@ -22,12 +22,13 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
+import attribution
 import audit_overlap
 import eval_triggers
 import index_skills
 import ingest
 import skilllib
-from skilllib import SKILL_FILE, Corpus, Skill
+from skilllib import ATTRIBUTION_FILE, SKILL_FILE, Corpus, Skill
 
 KINDS = ("merge", "differentiate", "rewrite-description", "add-evals", "move-to-niche", "cut")
 MECHANICAL = frozenset({"move-to-niche", "cut"})
@@ -385,14 +386,23 @@ def _plan(corpus: Corpus, kind: str, skill: Skill) -> _Plan:
     cases = _case_files(root, skill.name)
     if kind == "cut":
         plan.remove += [skill.path, *cases]
-        return plan
-    dest = root / "skills" / "niche" / skill.name
-    plan.move = (skill.path, dest)
-    if not skill.requires_cli:
-        text = (skill.path / SKILL_FILE).read_text(encoding="utf-8")
-        plan.writes[dest / SKILL_FILE] = _add_requires_cli(text, skill.name.split("-")[0])
-    plan.details += [f"warning: {path.relative_to(root).as_posix()} names {skill.name}; "
-                     "check it still passes now that the skill is not routed" for path in cases]
+    else:
+        dest = root / "skills" / "niche" / skill.name
+        plan.move = (skill.path, dest)
+        if not skill.requires_cli:
+            text = (skill.path / SKILL_FILE).read_text(encoding="utf-8")
+            plan.writes[dest / SKILL_FILE] = _add_requires_cli(text, skill.name.split("-")[0])
+        plan.details += [f"warning: {path.relative_to(root).as_posix()} names {skill.name}; "
+                         "check it still passes now that the skill is not routed" for path in cases]
+    if skill.origin == "adapted":
+        index = root / ATTRIBUTION_FILE
+        remaining = [item for item in corpus.skills if item.name != skill.name]
+        if plan.move:
+            # Render the new path using the attribution files that the move will carry.
+            remaining.append(replace(skill, rel=plan.move[1].relative_to(root).as_posix()))
+        planned = replace(corpus, skills=remaining)
+        plan.writes[index] = attribution.with_index(planned, index.read_text(encoding="utf-8"))
+
     return plan
 
 
@@ -454,7 +464,11 @@ def apply(corpus: Corpus, proposal: Proposal, *, yes: bool = False, today: datet
     if refusal:
         print(f"refused: {refusal}", file=sys.stderr)
         return 1
-    plan = _plan(corpus, proposal.kind, skill)
+    try:
+        plan = _plan(corpus, proposal.kind, skill)
+    except (OSError, ValueError) as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 1
     actions = plan.actions(corpus.root)
     print(f"plan for {proposal.id}:")
     if proposal.low_confidence:

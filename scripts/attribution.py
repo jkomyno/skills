@@ -169,17 +169,24 @@ def read_index(text: str) -> str | None:
     return text[start + len(INDEX_START): end]
 
 
+def with_index(corpus: Corpus, text: str) -> str:
+    """Replace the index block while preserving the surrounding policy."""
+    if read_index(text) is None:
+        raise ValueError(f"{ATTRIBUTION_FILE}: index markers not found")
+    start = text.find(INDEX_START) + len(INDEX_START)
+    return f"{text[:start]}\n{render_index(corpus)}\n{text[text.find(INDEX_END):]}"
+
+
 def write_index(corpus: Corpus) -> bool:
     """Regenerate the index in the top-level ATTRIBUTION.md. Returns True if it changed."""
     path = corpus.root / ATTRIBUTION_FILE
     if not path.is_file():
         raise SystemExit(f"{ATTRIBUTION_FILE}: top-level policy file is missing")
     text = path.read_text(encoding="utf-8")
-    current = read_index(text)
-    if current is None:
-        raise SystemExit(f"{ATTRIBUTION_FILE}: index markers not found")
-    start = text.find(INDEX_START) + len(INDEX_START)
-    updated = f"{text[:start]}\n{render_index(corpus)}\n{text[text.find(INDEX_END):]}"
+    try:
+        updated = with_index(corpus, text)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from None
     if updated == text:
         return False
     path.write_text(updated, encoding="utf-8")
